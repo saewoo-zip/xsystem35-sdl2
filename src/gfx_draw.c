@@ -36,6 +36,7 @@
 #include "system.h"
 #include "gfx.h"
 #include "gfx_private.h"
+#include "hd.h"
 #include "font.h"
 #include "ags.h"
 #include "hacks.h"
@@ -332,6 +333,8 @@ SDL_Rect gfx_drawString(int x, int y, const char *str_utf8, uint8_t col, FontSpe
 
 	gfx_pal_check();
 	if (!*str_utf8)
+		return r_dst;
+	if (hd_test_notext)
 		return r_dst;
 
 	bool antialias = font_get_antialias();

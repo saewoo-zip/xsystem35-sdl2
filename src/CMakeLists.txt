@@ -211,6 +211,7 @@ else()  # non-emscripten, non-android
     font_test.c
     gameresource_test.c
     hankaku_test.c
+    hd_test.c
     qnt_test.c
     variable_test.c
     )

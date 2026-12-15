@@ -31,6 +31,7 @@
 #include "message.h"
 #include "texthook.h"
 #include "msgskip.h"
+#include "hdtest.h"
 
 static int hak_ignore_mask      = 0xffffffff;
 static int hak_releasewait_mask = (0 << 0) | (0 << 1) | (0 << 2) | (0 << 3) |
@@ -88,6 +89,8 @@ int sys_getInputInfo() {
 
 int sys_keywait(int msec, unsigned flags) {
 	texthook_keywait();
+	if (msec == INT_MAX)
+		hdtest_wait();
 
 	if ((flags & KEYWAIT_SKIPPABLE) && msgskip_isSkipping()) {
 		if (msgskip_getFlags() & MSGSKIP_STOP_ON_CLICK) {
@@ -141,6 +144,7 @@ void sys_hit_any_key() {
 		}
 	}
 
+	hdtest_wait();
 	while (!nact->is_quit && !msgskip_isSkipping() && 0 == (key & hak_ignore_mask)) {
 		key = sys_keywait(100, KEYWAIT_CANCELABLE | KEYWAIT_SKIPPABLE);
 	}

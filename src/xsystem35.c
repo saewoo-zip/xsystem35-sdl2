@@ -146,6 +146,9 @@ static void sys35_usage(bool verbose) {
 	puts(" -noimagecursor          : disable image cursor");
 	puts(" -version                : show version");
 	puts(" -test-screenshot ms:path : (test) save a BMP screenshot at ms after start");
+	puts(" -test-notext             : (test) do not draw any string");
+	puts(" -test-shot-on-wait n:path : (test) save a BMP screenshot at the n-th input wait");
+	puts(" -test-exit-on-wait n      : (test) exit at the n-th input wait");
 	puts(" -test-exit ms            : (test) quit after ms");
 	puts(" -h                      : show this message");
 	puts(" --help                  : show this message");

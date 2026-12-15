@@ -19,4 +19,9 @@ bool hdtest_parse_option(int argc, char **argv, int *i);
 // screenshots and exits when their times have come.
 void hdtest_poll(void);
 
+// Called when the script blocks waiting for input (message wait, selection,
+// IK key wait). Takes the screenshots / exits registered with
+// -test-shot-on-wait n:path and -test-exit-on-wait n (n counts from 1).
+void hdtest_wait(void);
+
 #endif /* __HDTEST_H__ */

@@ -19,6 +19,8 @@
 #include "hd.h"
 
 int hd_scale = 1;
+void (*hd_text_hook)(const SDL_Rect *r);
+bool hd_test_notext;
 static const char *hd_dir_name = "hd";
 
 bool hd_set_scale(int k) {

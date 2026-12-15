@@ -24,6 +24,7 @@ void font_test(void);
 void cache_test(void);
 void gameresource_test(void);
 void hankaku_test(void);
+void hd_test(void);
 void qnt_test(void);
 void variable_test(void);
 
@@ -48,6 +49,7 @@ int main() {
 	gameresource_test();
 	variable_test();
 	hankaku_test();
+	hd_test();
 	qnt_test();
 	return 0;
 }

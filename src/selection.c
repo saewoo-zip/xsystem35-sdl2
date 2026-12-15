@@ -35,6 +35,7 @@
 #include "message.h"
 #include "selection.h"
 #include "hd.h"
+#include "hdtest.h"
 
 /* ショートカット */
 #define sel nact->sel
@@ -437,6 +438,7 @@ void sel_select() {
 	}
 	
 	sys_key_releasewait(SYS35KEY_RET, false);
+	hdtest_wait();
 	while (!nact->is_quit) {
 		key = sys_keywait(25, KEYWAIT_CANCELABLE);
 

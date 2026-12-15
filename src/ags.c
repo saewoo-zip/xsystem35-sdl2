@@ -468,6 +468,10 @@ int ags_drawString(int x, int y, const char *src, int col, int size, SDL_Rect *r
 		break;
 	}
 	SDL_Rect r = gfx_drawString(x, y, utf8, col, font);
+	if (hd_text_hook) {
+		SDL_Rect tr = { r.x + adj.x, r.y + adj.y, r.w + adj.w, r.h + adj.h };
+		hd_text_hook(&tr);
+	}
 	if (rect_out) {
 		rect_out->x = r.x + adj.x;
 		rect_out->y = r.y + adj.y;

@@ -34,6 +34,11 @@ static inline int hd_down(int v) {
 
 // Sets the scale factor. Returns false (and leaves it unchanged) if k is
 // out of range.
+// Test hook: called with the physical rectangle of every string drawn.
+// Test option -test-notext: strings are not drawn at all.
+extern bool hd_test_notext;
+extern void (*hd_text_hook)(const SDL_Rect *r);
+
 bool hd_set_scale(int k);
 // Directory (relative to the game folder) holding HD CGs. Default "hd".
 void hd_set_dir(const char *dir);
