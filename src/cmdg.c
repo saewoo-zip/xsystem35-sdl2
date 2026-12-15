@@ -25,6 +25,7 @@
 #include "xsystem35.h"
 #include "scenario.h"
 #include "cg.h"
+#include "hd.h"
 
 void commandG0() {
 	int num = getCaliValue();
@@ -67,10 +68,10 @@ void commandGS() {
 	}
 	
 	cg_get_info(num - 1, &r);
-	var[0] = r.x;
-	var[1] = r.y;
-	var[2] = r.w;
-	var[3] = r.h;
+	var[0] = hd_down(r.x);
+	var[1] = hd_down(r.y);
+	var[2] = hd_down(r.w);
+	var[3] = hd_down(r.h);
 	
 	TRACE("GS %d,%p:",num,var);
 }

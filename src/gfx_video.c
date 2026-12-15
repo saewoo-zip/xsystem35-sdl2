@@ -36,6 +36,7 @@
 #include "gfx_private.h"
 #include "xsystem35.h"
 #include "image.h"
+#include "hd.h"
 
 static SDL_Window *gfx_window;
 SDL_Renderer *gfx_renderer;
@@ -56,9 +57,9 @@ int gfx_Initialize(const char *render_driver) {
 	window_init(render_driver);
 	
 	/* offscreen Pixmap */
-	makeDIB(SYS35_DEFAULT_WIDTH, SYS35_DEFAULT_HEIGHT, SYS35_DEFAULT_DEPTH);
+	makeDIB(hd_up(SYS35_DEFAULT_WIDTH), hd_up(SYS35_DEFAULT_HEIGHT), SYS35_DEFAULT_DEPTH);
 
-	gfx_setViewSize(SYS35_DEFAULT_WIDTH, SYS35_DEFAULT_HEIGHT);
+	gfx_setViewSize(hd_up(SYS35_DEFAULT_WIDTH), hd_up(SYS35_DEFAULT_HEIGHT));
 
 #ifdef __EMSCRIPTEN__
 	// Prevent SDL from calling emscripten_exit_fullscreen on visibilitychange
@@ -254,6 +255,25 @@ void gfx_raiseWindow(void) {
 	SDL_RaiseWindow(gfx_window);
 }
 
+// Resizes the window for the current view. The view is K times larger than the
+// game screen with HD rendering, so it is shrunk (keeping the aspect ratio)
+// when it would not fit on the desktop; the renderer scales the view to fit.
+void gfx_fitWindowToView(void) {
+	int ww = view_w, wh = view_h;
+	SDL_Rect usable;
+	if (hd_k() > 1 && sdl_GetUsableDisplayBounds(&usable)) {
+		const int decoration_margin = 80;  // title bar, menu, borders
+		int max_w = usable.w;
+		int max_h = usable.h - decoration_margin;
+		if (max_w > 0 && max_h > 0 && (ww > max_w || wh > max_h)) {
+			double s = min((double)max_w / ww, (double)max_h / wh);
+			ww = max(1, (int)(ww * s));
+			wh = max(1, (int)(wh * s));
+		}
+	}
+	sdl_SetWindowContentSize(gfx_window, ww, wh);
+}
+
 void gfx_setViewSize(int w, int h) {
 	if (w == view_w && h == view_h) return;
 
@@ -261,7 +281,7 @@ void gfx_setViewSize(int w, int h) {
 	view_h = h;
 
 #ifndef __ANDROID__
-	sdl_SetWindowContentSize(gfx_window, w, h);
+	gfx_fitWindowToView();
 #endif
 	sdl_SetRenderLogicalPresentation(gfx_renderer, w, h, gfx_integer_scaling);
 	if (gfx_texture)

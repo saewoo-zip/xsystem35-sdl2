@@ -37,6 +37,7 @@
 #include "hankaku.h"
 #include "ags.h"
 #include "gfx.h"
+#include "hd.h"
 #include "ald_manager.h"
 #include "LittleEndian.h"
 #include "filecheck.h"
@@ -376,14 +377,14 @@ void commands2F39() {
 void commands2F3A() {
 	vmvar_t *vSize = getCaliVariable();
 
-	*vSize = nact->sel.MsgFontSize;
+	*vSize = hd_down(nact->sel.MsgFontSize);
 	TRACE("menuGetFontSize %d:", *vSize);
 }
 
 void commands2F3B() {
 	vmvar_t *vSize = getCaliVariable();
 	
-	*vSize = nact->msg.MsgFontSize;
+	*vSize = hd_down(nact->msg.MsgFontSize);
 	TRACE("msgGetFontSize %d:", *vSize);
 }	
 
@@ -541,8 +542,8 @@ void commands2F4C() {
 	int eWidth  = getCaliValue();
 	int eHeight = getCaliValue();
 
-	SDL_Rect r = {eSrcX, eSrcY, eWidth, eHeight};
-	SDL_Point p = {eX, eY};
+	SDL_Rect r = {hd_up(eSrcX), hd_up(eSrcY), hd_up(eWidth), hd_up(eHeight)};
+	SDL_Point p = {hd_up(eX), hd_up(eY)};
 	
 	gfx_updateArea(&r, &p);
 	

@@ -699,7 +699,7 @@ static void pop_state(uint8_t tag) {
 		{
 			int x = stack_pop_dword();
 			int y = stack_pop_dword();
-			msg_setMessageLocation(x, y);
+			msg_restoreMessageLocation(x, y);
 		}
 		break;
 	default:

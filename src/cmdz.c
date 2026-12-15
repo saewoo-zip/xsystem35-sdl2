@@ -38,6 +38,7 @@
 #include "input.h"
 #include "nact.h"
 #include "font.h"
+#include "hd.h"
 
 static struct {
 	uint32_t base;
@@ -57,6 +58,10 @@ static uint32_t get_counter(int num) {
 static void write_display_info(vmvar_t *var, enum ags_display display) {
 	int width, height, depth;
 	ags_getDisplayInfo(display, &width, &height, &depth);
+	if (display == AGS_DISPLAY_DIB || display == AGS_DISPLAY_VIEW_AREA) {
+		width = hd_down(width);
+		height = hd_down(height);
+	}
 	var[0] = width;
 	var[1] = height;
 	var[2] = depth;
@@ -97,7 +102,7 @@ void commandZM() {
 		size = 100;
 	}
 	
-	nact->msg.MsgFontSize = size;
+	nact->msg.MsgFontSize = hd_up(size);
 
 	TRACE("ZM %d:",size);
 }
@@ -106,7 +111,7 @@ void commandZS() {
 	/* 選択肢のフォントサイズを指定する */
 	int size = getCaliValue();
 	
-	nact->sel.MsgFontSize = size;
+	nact->sel.MsgFontSize = hd_up(size);
 	
 	TRACE("ZS %d:",size);
 }
@@ -152,7 +157,7 @@ void commandZL() {
 	/* メッセージ領域の文字の縦方向行間ドット数を指定する。*/
 	int line = getCaliValue();
 	
-	nact->msg.LineIncrement = line;
+	nact->msg.LineIncrement = hd_up(line);
 	
 	TRACE("ZL %d:",line);
 }

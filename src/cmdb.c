@@ -29,6 +29,7 @@
 #include "selection.h"
 #include "message.h"
 #include "selection.h"
+#include "hd.h"
 
 void commandB0() {
 	/* メッセージウィンドウをクリアする。*/
@@ -58,10 +59,10 @@ void commandB1() {
 		WARNING("commandB1(): Window number is out of range %d", num);
 		return;
 	}	
-	nact->sel.wininfo[num].x = X1;
-	nact->sel.wininfo[num].y = Y1;
-	nact->sel.wininfo[num].width = X2;
-	nact->sel.wininfo[num].height = Y2;
+	nact->sel.wininfo[num].x = hd_up(X1);
+	nact->sel.wininfo[num].y = hd_up(Y1);
+	nact->sel.wininfo[num].width = hd_up(X2);
+	nact->sel.wininfo[num].height = hd_up(Y2);
 	nact->sel.wininfo[num].save = (V == 0) ? false : true;
 	
 	TRACE("B1 %d,%d,%d,%d,%d,%d:", num, X1, Y1, X2, Y2, V);
@@ -87,7 +88,7 @@ void commandB2() {
 	nact->sel.FrameCgNoTop = C1;
 	nact->sel.FrameCgNoMid = C2;
 	nact->sel.FrameCgNoBot = C3;
-	nact->sel.Framedot = W == 0 ? 0 : W == 1 ? 8 : dot ;
+	nact->sel.Framedot = hd_up(W == 0 ? 0 : W == 1 ? 8 : dot);
 	
 	TRACE("B2 %d,%d,%d,%d,%d,%d:", num, W, C1, C2, C3, dot);
 }
@@ -104,10 +105,10 @@ void commandB3() {
 		WARNING("commandB3(): Window number is out of range %d", num);
 		return;
 	}
-	nact->msg.wininfo[num].x = X1;
-	nact->msg.wininfo[num].y = Y1;
-	nact->msg.wininfo[num].width = X2;
-	nact->msg.wininfo[num].height = Y2;
+	nact->msg.wininfo[num].x = hd_up(X1);
+	nact->msg.wininfo[num].y = hd_up(Y1);
+	nact->msg.wininfo[num].width = hd_up(X2);
+	nact->msg.wininfo[num].height = hd_up(Y2);
 	nact->msg.wininfo[num].save = V != 0;
 	
 	TRACE("B3 %d,%d,%d,%d,%d,%d:", num, X1, Y1, X2, Y2, V);
@@ -139,8 +140,8 @@ void commandB10() {
 	vmvar_t *y_var = getCaliVariable();
 	
 	msg_getMessageLocation(&p);
-	*x_var = p.x;
-	*y_var = p.y;
+	*x_var = hd_down(p.x);
+	*y_var = hd_down(p.y);
 	TRACE("B10 %d,%d:", *x_var, *y_var);
 }
 
@@ -180,8 +181,8 @@ void commandB21() {
 	vmvar_t *x_var = getCaliVariable();
 	vmvar_t *y_var = getCaliVariable();
 	
-	*x_var = nact->sel.win->x;
-	*y_var = nact->sel.win->y;
+	*x_var = hd_down(nact->sel.win->x);
+	*y_var = hd_down(nact->sel.win->y);
 	
 	TRACE("B21 %d,%d,%d:", no, *x_var, *y_var);
 }
@@ -191,8 +192,8 @@ void commandB22() {
 	vmvar_t *x_var = getCaliVariable();
 	vmvar_t *y_var = getCaliVariable();
 	
-	*x_var = nact->sel.win->width;
-	*y_var = nact->sel.win->height;
+	*x_var = hd_down(nact->sel.win->width);
+	*y_var = hd_down(nact->sel.win->height);
 	
 	TRACE("B22 %d,%d,%d:", no, *x_var, *y_var);
 }
@@ -202,8 +203,8 @@ void commandB23() {
 	vmvar_t *x_var = getCaliVariable();
 	vmvar_t *y_var = getCaliVariable();
 	
-	*x_var = nact->msg.win->x;
-	*y_var = nact->msg.win->y;
+	*x_var = hd_down(nact->msg.win->x);
+	*y_var = hd_down(nact->msg.win->y);
 	
 	TRACE("B23 %d,%d,%d:", no, *x_var, *y_var);
 }
@@ -213,8 +214,8 @@ void commandB24() {
 	vmvar_t *x_var_size = getCaliVariable();
 	vmvar_t *y_var_size = getCaliVariable();
 	
-	*x_var_size = nact->msg.win->width;
-	*y_var_size = nact->msg.win->height;
+	*x_var_size = hd_down(nact->msg.win->width);
+	*y_var_size = hd_down(nact->msg.win->height);
 	
 	TRACE("B24 %d,%d,%d:", no, *x_var_size, *y_var_size);
 }
@@ -225,8 +226,8 @@ void commandB31() {
 	vmvar_t *x_var = getCaliVariable();
 	vmvar_t *y_var = getCaliVariable();
 	
-	*x_var = nact->sel.wininfo[no].x;
-	*y_var = nact->sel.wininfo[no].y;
+	*x_var = hd_down(nact->sel.wininfo[no].x);
+	*y_var = hd_down(nact->sel.wininfo[no].y);
 	
 	TRACE("B31 %d,%d,%d:", no, *x_var, *y_var);
 }
@@ -236,8 +237,8 @@ void commandB32() {
 	vmvar_t *x_var_size = getCaliVariable();
 	vmvar_t *y_var_size = getCaliVariable();
 	
-	*x_var_size = nact->sel.wininfo[no].width;
-	*y_var_size = nact->sel.wininfo[no].height;
+	*x_var_size = hd_down(nact->sel.wininfo[no].width);
+	*y_var_size = hd_down(nact->sel.wininfo[no].height);
 	
 	TRACE("B32 %d,%d,%d:", no, *x_var_size, *y_var_size);
 }
@@ -247,8 +248,8 @@ void commandB33() {
 	vmvar_t *x_var = getCaliVariable();
 	vmvar_t *y_var = getCaliVariable();
 
-	*x_var = nact->msg.wininfo[no].x;
-	*y_var = nact->msg.wininfo[no].y;
+	*x_var = hd_down(nact->msg.wininfo[no].x);
+	*y_var = hd_down(nact->msg.wininfo[no].y);
 	TRACE("B33 %d,%d,%d:", no, *x_var, *y_var);
 }
 
@@ -257,8 +258,8 @@ void commandB34() {
 	vmvar_t *x_var_size = getCaliVariable();
 	vmvar_t *y_var_size = getCaliVariable();
 
-	*x_var_size = nact->msg.wininfo[no].width;
-	*y_var_size = nact->msg.wininfo[no].height;
+	*x_var_size = hd_down(nact->msg.wininfo[no].width);
+	*y_var_size = hd_down(nact->msg.wininfo[no].height);
 	TRACE("B34 %d,%d,%d:", no, *x_var_size, *y_var_size);
 }
 

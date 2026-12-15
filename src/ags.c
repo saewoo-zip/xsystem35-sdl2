@@ -45,6 +45,7 @@
 #include "cursor.h"
 #include "image.h"
 #include "debugger.h"
+#include "hd.h"
 
 static bool need_update = true;
 static bool fade_outed = false;
@@ -127,13 +128,13 @@ bool ags_check_param_xy(int *x, int *y) {
 
 void ags_init(const char *render_driver) {
 	nact->ags.mouse_warp_enabled = true;
-	nact->ags.world_width  =  SYS35_DEFAULT_WIDTH;
-	nact->ags.world_height =  SYS35_DEFAULT_HEIGHT;
+	nact->ags.world_width  =  hd_up(SYS35_DEFAULT_WIDTH);
+	nact->ags.world_height =  hd_up(SYS35_DEFAULT_HEIGHT);
 	nact->ags.world_depth =  SYS35_DEFAULT_DEPTH;
 	nact->ags.view_area.x = 0;
 	nact->ags.view_area.y = 0;
-	nact->ags.view_area.w = SYS35_DEFAULT_WIDTH;
-	nact->ags.view_area.h = SYS35_DEFAULT_HEIGHT;
+	nact->ags.view_area.w = hd_up(SYS35_DEFAULT_WIDTH);
+	nact->ags.view_area.h = hd_up(SYS35_DEFAULT_HEIGHT);
 
 	nact->ags.font_type = FONT_GOTHIC;
 	nact->ags.text_decoration_type = 0;
@@ -418,6 +419,8 @@ int ags_drawString(int x, int y, const char *src, int col, int size, SDL_Rect *r
 	}
 	
 	SDL_Rect adj;
+	// Decoration offsets are 1 (logical) pixel.
+	const int d = hd_k();
 	char *utf8 = toUTF8(src);
 	switch(nact->ags.text_decoration_type) {
 	case TEXT_DECORATION_NONE:
@@ -425,43 +428,43 @@ int ags_drawString(int x, int y, const char *src, int col, int size, SDL_Rect *r
 		adj.x = 0; adj.y = 0; adj.w = 0; adj.h = 0;
 		break;
 	case TEXT_DECORATION_DROP_SHADOW_BOTTOM:
-		gfx_drawString(x, y +1, utf8, nact->ags.text_decoration_color, font);
-		adj.x = 0; adj.y = 0; adj.w = 0; adj.h = 1;
+		gfx_drawString(x, y + d, utf8, nact->ags.text_decoration_color, font);
+		adj.x = 0; adj.y = 0; adj.w = 0; adj.h = d;
 		break;
 	case TEXT_DECORATION_DROP_SHADOW_RIGHT:
-		gfx_drawString(x +1, y, utf8, nact->ags.text_decoration_color, font);
-		adj.x = 0; adj.y = 0; adj.w = 1; adj.h = 0;
+		gfx_drawString(x + d, y, utf8, nact->ags.text_decoration_color, font);
+		adj.x = 0; adj.y = 0; adj.w = d; adj.h = 0;
 		break;
 	case TEXT_DECORATION_DROP_SHADOW_BOTTOM_RIGHT:
-		gfx_drawString(x +1, y +1, utf8, nact->ags.text_decoration_color, font);
-		adj.x = 0; adj.y = 0; adj.w = 1; adj.h = 1;
+		gfx_drawString(x + d, y + d, utf8, nact->ags.text_decoration_color, font);
+		adj.x = 0; adj.y = 0; adj.w = d; adj.h = d;
 		break;
 	case TEXT_DECORATION_OUTLINE:
-		gfx_drawString(x -1, y, utf8, nact->ags.text_decoration_color, font);
-		gfx_drawString(x +1, y, utf8, nact->ags.text_decoration_color, font);
-		gfx_drawString(x, y -1, utf8, nact->ags.text_decoration_color, font);
-		gfx_drawString(x, y +1, utf8, nact->ags.text_decoration_color, font);
-		adj.x = -1; adj.y = -1; adj.w = 2; adj.h = 2;
+		gfx_drawString(x - d, y, utf8, nact->ags.text_decoration_color, font);
+		gfx_drawString(x + d, y, utf8, nact->ags.text_decoration_color, font);
+		gfx_drawString(x, y - d, utf8, nact->ags.text_decoration_color, font);
+		gfx_drawString(x, y + d, utf8, nact->ags.text_decoration_color, font);
+		adj.x = -d; adj.y = -d; adj.w = 2 * d; adj.h = 2 * d;
 		break;
 	case TEXT_DECORATION_BOLD_HORIZONTAL:
-		gfx_drawString(x +1, y, utf8, col, font);
-		adj.x = 0; adj.y = 0; adj.w = 1; adj.h = 0;
+		gfx_drawString(x + d, y, utf8, col, font);
+		adj.x = 0; adj.y = 0; adj.w = d; adj.h = 0;
 		break;
 	case TEXT_DECORATION_BOLD_VERTICAL:
-		gfx_drawString(x, y +1, utf8, col, font);
-		adj.x = 0; adj.y = 0; adj.w = 0; adj.h = 1;
+		gfx_drawString(x, y + d, utf8, col, font);
+		adj.x = 0; adj.y = 0; adj.w = 0; adj.h = d;
 		break;
 	case TEXT_DECORATION_BOLD_HORIZONTAL_VERTICAL:
-		gfx_drawString(x +1, y +1, utf8, col, font);
-		adj.x = 0; adj.y = 0; adj.w = 1; adj.h = 1;
+		gfx_drawString(x + d, y + d, utf8, col, font);
+		adj.x = 0; adj.y = 0; adj.w = d; adj.h = d;
 		break;
 	case TEXT_DECORATION_DROP_SHADOW_OUTLINE:
-		gfx_drawString(x -1, y   , utf8, nact->ags.text_decoration_color, font);
-		gfx_drawString(x +1, y   , utf8, nact->ags.text_decoration_color, font);
-		gfx_drawString(x   , y -1, utf8, nact->ags.text_decoration_color, font);
-		gfx_drawString(x   , y +1, utf8, nact->ags.text_decoration_color, font);
-		gfx_drawString(x +2, y +2, utf8, nact->ags.text_decoration_color, font);
-		adj.x = -1; adj.y = -1; adj.w = 3; adj.h = 3;
+		gfx_drawString(x - d, y   , utf8, nact->ags.text_decoration_color, font);
+		gfx_drawString(x + d, y   , utf8, nact->ags.text_decoration_color, font);
+		gfx_drawString(x   , y - d, utf8, nact->ags.text_decoration_color, font);
+		gfx_drawString(x   , y + d, utf8, nact->ags.text_decoration_color, font);
+		gfx_drawString(x + 2 * d, y + 2 * d, utf8, nact->ags.text_decoration_color, font);
+		adj.x = -d; adj.y = -d; adj.w = 3 * d; adj.h = 3 * d;
 		break;
 	}
 	SDL_Rect r = gfx_drawString(x, y, utf8, col, font);

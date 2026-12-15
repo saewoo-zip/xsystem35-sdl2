@@ -34,6 +34,7 @@
 #include "msgskip.h"
 #include "message.h"
 #include "selection.h"
+#include "hd.h"
 
 /* ショートカット */
 #define sel nact->sel
@@ -92,7 +93,7 @@ void sel_init() {
 	sel.Framedot = 0;
 	
 	/* メッセージフォントの大きさ */
-	sel.MsgFontSize = 16;
+	sel.MsgFontSize = hd_up(16);
 	
 	/* 各種色 */
 	sel.MsgFontColor             = 255;
@@ -117,10 +118,10 @@ void sel_init() {
 	memset(sel.wininfo, 0, sizeof(sel.wininfo));
 
 	for (int i = 0; i < SELWINMAX; i++) {
-		sel.wininfo[i].x = 450;
-		sel.wininfo[i].y = 100;
-		sel.wininfo[i].width  = 150;
-		sel.wininfo[i].height = 100;
+		sel.wininfo[i].x = hd_up(450);
+		sel.wininfo[i].y = hd_up(100);
+		sel.wininfo[i].width  = hd_up(150);
+		sel.wininfo[i].height = hd_up(100);
 	}
 	sel.winno = 1;
 	sel.win = &sel.wininfo[1];
@@ -269,8 +270,8 @@ static void init_selwindow() {
 	
 	r.x = sel.win->x;
 	r.y = sel.win->y;
-	r.w = 4 + (sel.WinResizeWidth  ? sel.MsgFontSize * maxElementLength : sel.win->width);
-	r.h = 2 + (sel.WinResizeHeight ? (sel.MsgFontSize +2) * regnum     : max((sel.MsgFontSize +2) * regnum, sel.win->height));
+	r.w = hd_up(4) + (sel.WinResizeWidth  ? sel.MsgFontSize * maxElementLength : sel.win->width);
+	r.h = hd_up(2) + (sel.WinResizeHeight ? (sel.MsgFontSize + hd_up(2)) * regnum     : max((sel.MsgFontSize + hd_up(2)) * regnum, sel.win->height));
 	
 	if (sel.win->save) {
 		saveArea.x = r.x - sel.Framedot;
@@ -303,7 +304,7 @@ static void init_selwindow() {
 	}
 	for (i = 0; i < regnum; i++) {
 		TRACE_MESSAGE("%d:%s\n", i +1, elm[i]);
-		ags_drawString(r.x +2, r.y + i * (sel.MsgFontSize +2) +2, elm[i], sel.MsgFontColor, sel.MsgFontSize, NULL);
+		ags_drawString(r.x + hd_up(2), r.y + i * (sel.MsgFontSize + hd_up(2)) + hd_up(2), elm[i], sel.MsgFontColor, sel.MsgFontSize, NULL);
 	}
 	ags_updateArea(saveArea.x, saveArea.y, saveArea.w, saveArea.h);
 	
@@ -313,20 +314,20 @@ static void init_selwindow() {
 		SDL_Point p;
 		sys_getMouseInfo(&p, true);
 		if (p.y < r.y) {
-			int y = r.y + (sel.MsgFontSize +2) * MOUSE_INIT_Y_RATIO/100;
+			int y = r.y + (sel.MsgFontSize + hd_up(2)) * MOUSE_INIT_Y_RATIO/100;
 			ags_setCursorLocation(x, y, true, true);
 		} else if (p.y > (r.y + r.h)) {
-			int y = r.y + (sel.MsgFontSize +2) * regnum * MOUSE_INIT_Y_RATIO/100;
+			int y = r.y + (sel.MsgFontSize + hd_up(2)) * regnum * MOUSE_INIT_Y_RATIO/100;
 			ags_setCursorLocation(x, y, true, true);
 		} else {
 			int y = p.y * MOUSE_INIT_Y_RATIO/100;
 			ags_setCursorLocation(x, y, true, true);
 		}
 	} else if (default_element < regnum) {
-		int y = r.y + (sel.MsgFontSize +2) * default_element * MOUSE_INIT_Y_RATIO/100;
+		int y = r.y + (sel.MsgFontSize + hd_up(2)) * default_element * MOUSE_INIT_Y_RATIO/100;
 		ags_setCursorLocation(x, y, true, true);
 	} else if (default_element < 1000) {
-		int y = r.y + (sel.MsgFontSize +2) * regnum * MOUSE_INIT_Y_RATIO/100;
+		int y = r.y + (sel.MsgFontSize + hd_up(2)) * regnum * MOUSE_INIT_Y_RATIO/100;
 		ags_setCursorLocation(x, y, true, true);
 	}
 }
@@ -347,7 +348,7 @@ static int whereElement(void) {
 	
 	sys_getMouseInfo(&p, true);
 	if (keymode) {
-		if (abs(mpx - p.x) > 2 || abs(mpy - p.y) > 2) {
+		if (abs(mpx - p.x) > hd_up(2) || abs(mpy - p.y) > hd_up(2)) {
 			keymode = 0;
 		} else {
 			return -1;
@@ -367,10 +368,10 @@ static int whereElement(void) {
 }
 
 static void lineEncloseElement(SDL_Rect *r, int col, bool thick) {
-	ags_drawRectangle(r->x, r->y, r->w + 2, r->h + 2, col);
+	hd_drawRectangle(r->x, r->y, r->w + hd_up(2), r->h + hd_up(2), col);
 	if (thick)
-		ags_drawRectangle(r->x + 1, r->y + 1, r->w, r->h, col);
-	ags_updateArea(r->x, r->y, r->w + 2, r->h + 2);
+		hd_drawRectangle(r->x + hd_up(1), r->y + hd_up(1), r->w, r->h, col);
+	ags_updateArea(r->x, r->y, r->w + hd_up(2), r->h + hd_up(2));
 }
 
 static void encloseElement(int sw, int no) {
@@ -378,19 +379,19 @@ static void encloseElement(int sw, int no) {
 	
 	if (sw == 0) {
 		ags_restoreRegion(saveimg2, r->x, r->y);
-		ags_updateArea(r->x, r->y, r->w +2, r->h +2);
+		ags_updateArea(r->x, r->y, r->w + hd_up(2), r->h + hd_up(2));
 		saveimg2 = NULL;
 	} else {
-		saveimg2 = ags_saveRegion(r->x, r->y, r->w +2, r->h +2);
+		saveimg2 = ags_saveRegion(r->x, r->y, r->w + hd_up(2), r->h + hd_up(2));
 		switch(sel.EncloseType) {
 		case 0:
 			lineEncloseElement(r, sel.WinFrameColor, true); break;
 		case 1:
 			lineEncloseElement(r, 255, false); break;
 		case 2:
-			ags_fillRectangle(r->x, r->y, r->w +2, r->h +2, sel.MsgFontColor);
-			ags_drawString(r->x +2, r->y +2, elm[no], sel.WinBackgroundColor, sel.MsgFontSize, NULL);
-			ags_updateArea(r->x, r->y, r->w +2, r->h +2);
+			ags_fillRectangle(r->x, r->y, r->w + hd_up(2), r->h + hd_up(2), sel.MsgFontColor);
+			ags_drawString(r->x + hd_up(2), r->y + hd_up(2), elm[no], sel.WinBackgroundColor, sel.MsgFontSize, NULL);
+			ags_updateArea(r->x, r->y, r->w + hd_up(2), r->h + hd_up(2));
 			break;
 		default:
 			break;
@@ -399,14 +400,13 @@ static void encloseElement(int sw, int no) {
 }
 
 static void drawLineFrame(int x, int y, int width, int height) {
-	ags_drawRectangle(x - 8, y - 8, width + 16, height + 16, sel.WinFrameColor);
-	ags_drawRectangle(x - 7, y - 7, width + 14, height + 14, sel.WinFrameColor);
-	ags_drawRectangle(x - 6, y - 6, width + 12, height + 12, sel.WinFrameColor);
-	ags_drawRectangle(x - 5, y - 5, width + 10, height + 10, sel.WinBackgroundColor);
-	ags_drawRectangle(x - 4, y - 4, width +  8, height +  8, sel.WinBackgroundColor);
-	ags_drawRectangle(x - 3, y - 3, width +  6, height +  6, sel.WinFrameColor);
-	ags_drawRectangle(x - 2, y - 2, width +  4, height +  4, sel.WinBackgroundColor);
-	ags_drawRectangle(x - 1, y - 1, width +  2, height +  2, sel.WinBackgroundColor);
+	// Each line is 1 logical pixel thick, nested at 1..8 logical pixels outside the window.
+	static const int offsets[8] = {8, 7, 6, 5, 4, 3, 2, 1};
+	for (int n = 0; n < 8; n++) {
+		int o = hd_up(offsets[n]);
+		int col = (n < 3 || n == 5) ? sel.WinFrameColor : sel.WinBackgroundColor;
+		hd_drawRectangle(x - o, y - o, width + 2 * o, height + 2 * o, col);
+	}
 }
 
 /* 実際に選択 */
@@ -431,9 +431,9 @@ void sel_select() {
 
 	for (i = 0; i < regnum; i++) {
 		workR[i].x = sel.win->x;
-		workR[i].y = sel.win->y + i * (sel.MsgFontSize +2);
-		workR[i].w = 2 + (sel.WinResizeWidth ? sel.MsgFontSize * maxElementLength : sel.win->width);
-		workR[i].h = 2 + sel.MsgFontSize;
+		workR[i].y = sel.win->y + i * (sel.MsgFontSize + hd_up(2));
+		workR[i].w = hd_up(2) + (sel.WinResizeWidth ? sel.MsgFontSize * maxElementLength : sel.win->width);
+		workR[i].h = hd_up(2) + sel.MsgFontSize;
 	}
 	
 	sys_key_releasewait(SYS35KEY_RET, false);

@@ -33,6 +33,7 @@ void gfx_Remove(void);
 void gfx_setWorldSize(int width, int height, int depth);
 void gfx_setViewSize(int w, int h);
 void gfx_getViewSize(int *width, int *height);
+void gfx_fitWindowToView(void);
 SDL_Window *gfx_getWindow(void);
 void gfx_warpMouse(int x, int y);
 SDL_Rect gfx_viewToWindowRect(SDL_Rect rect);

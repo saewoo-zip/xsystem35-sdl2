@@ -26,12 +26,13 @@
 #include "xsystem35.h"
 #include "scenario.h"
 #include "cg.h"
+#include "hd.h"
 
 void commandJ0() {
 	int x = getCaliValue();
 	int y = getCaliValue();
 	
-	cg_set_display_location(x, y, OFFSET_ABSOLUTE_GC);
+	cg_set_display_location(hd_up(x), hd_up(y), OFFSET_ABSOLUTE_GC);
 	TRACE("J0 %d,%d:", x, y);
 }
 
@@ -39,7 +40,7 @@ void commandJ1() {
 	int x = getCaliValue();
 	int y = getCaliValue();
 	
-	cg_set_display_location(x, y, OFFSET_RELATIVE_GC);
+	cg_set_display_location(hd_up(x), hd_up(y), OFFSET_RELATIVE_GC);
 	TRACE("J1 %d,%d:", x, y);
 }
 
@@ -47,7 +48,7 @@ void commandJ2() {
 	int x = getCaliValue();
 	int y = getCaliValue();
 
-	cg_set_display_location(x, y, OFFSET_ABSOLUTE_JC);
+	cg_set_display_location(hd_up(x), hd_up(y), OFFSET_ABSOLUTE_JC);
 	TRACE("J2:%d,%d", x, y);
 }
 
@@ -55,7 +56,7 @@ void commandJ3() {
 	int x = getCaliValue();
 	int y = getCaliValue();
 	
-	cg_set_display_location(x, y, OFFSET_RELATIVE_JC);
+	cg_set_display_location(hd_up(x), hd_up(y), OFFSET_RELATIVE_JC);
 	TRACE("J3:%d,%d", x, y);
 }
 

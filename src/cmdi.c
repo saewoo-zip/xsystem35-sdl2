@@ -30,6 +30,7 @@
 #include "ags.h"
 #include "input.h"
 #include "msgskip.h"
+#include "hd.h"
 
 #define REPEAT_RATE_FAST 60 
 #define REPEAT_RATE_SLOW 600
@@ -104,8 +105,8 @@ void commandIM() {
 	SDL_Point p;
 	
 	sysVar[0] = sys_getMouseInfo(&p, false);
-	*x_var = p.x;
-	*y_var = p.y;
+	*x_var = hd_down(p.x);
+	*y_var = hd_down(p.y);
 	TRACE("IM %d,%d:", *x_var, *y_var);
 }
 
@@ -126,7 +127,7 @@ void commandIZ() {
 	int x = getCaliValue();
 	int y = getCaliValue();
 	
-	ags_setCursorLocation(x, y, true, false);
+	ags_setCursorLocation(hd_up(x), hd_up(y), true, false);
 	TRACE("IZ %d,%d:", x, y);
 }
 

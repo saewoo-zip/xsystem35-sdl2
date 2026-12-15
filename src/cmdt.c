@@ -27,12 +27,13 @@
 #include "xsystem35.h"
 #include "scenario.h"
 #include "message.h"
+#include "hd.h"
 
 void commandT() {
 	/* 文字の表示開始座標を指定する */
 	int x = getCaliValue();
 	int y = getCaliValue();
-	msg_setMessageLocation(x, y);
+	msg_setMessageLocation(hd_up(x), hd_up(y));
 	
 	TRACE("T %d,%d:",x,y);
 }
@@ -64,8 +65,8 @@ void commandTPS() {
 	/* 現在のテキストフォントサイズをスタックにプッシュする */
 	int type = getCaliValue();
 	switch (type) {
-	case 0: sl_pushTextSize(type, nact->msg.MsgFontSize); break;
-	case 1: sl_pushTextSize(type, nact->sel.MsgFontSize); break;
+	case 0: sl_pushTextSize(type, hd_down(nact->msg.MsgFontSize)); break;
+	case 1: sl_pushTextSize(type, hd_down(nact->sel.MsgFontSize)); break;
 	default: WARNING("TPS: unknown type %d", type); break;
 	}
 	TRACE("TPS %d", exp);
@@ -81,7 +82,7 @@ void commandTPP() {
 	/* 現在のテキスト表示位置をスタックにプッシュする */
 	SDL_Point loc;
 	msg_getMessageLocation(&loc);
-	sl_pushTextLoc(loc.x, loc.y);
+	sl_pushTextLoc(hd_down(loc.x), hd_down(loc.y));
 	TRACE("TPP:");
 }
 

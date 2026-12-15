@@ -90,8 +90,6 @@ static bool SDLCALL message_hook(void *userdata, MSG *msg) {
 
 void menu_init(void) {
 	SDL_Window *window = gfx_getWindow();
-	int view_w, view_h;
-	gfx_getViewSize(&view_w, &view_h);
 	HINSTANCE hinst = (HINSTANCE)GetModuleHandle(NULL);
 	hmenu = LoadMenu(hinst, MAKEINTRESOURCE(IDR_MENU1));
 	SetMenu(get_hwnd(window), hmenu);
@@ -101,7 +99,7 @@ void menu_init(void) {
 	SDL_SetWindowsMessageHook(message_hook, NULL);
 #endif
 	// Let SDL recalc the window size, taking menu height into account.
-	sdl_SetWindowContentSize(window, view_w, view_h);
+	gfx_fitWindowToView();
 	CheckMenuItem(hmenu, ID_OPTION_MOUSE_MOVE, MF_BYCOMMAND | MFS_CHECKED);
 }
 

@@ -42,6 +42,7 @@ typedef int emscripten_align1_int;
 #include "windowframe.h"
 #include "selection.h"
 #include "message.h"
+#include "hd.h"
 
 const char *save_signature[] = {
 	[SAVEFMT_XSYS35] = "System3.5 SavaData(c)ALICE-SOFT",
@@ -583,11 +584,11 @@ int save_loadAll(int no) {
 		goto errexit;
 	}
 
-	nact->sel.MsgFontSize        = save_base->selMsgSize;
+	nact->sel.MsgFontSize        = hd_up(save_base->selMsgSize);
 	nact->sel.MsgFontColor       = save_base->selMsgColor;
 	nact->sel.WinBackgroundColor = save_base->selBackColor;
 	nact->sel.WinFrameColor      = save_base->selFrameColor;
-	nact->msg.MsgFontSize        = save_base->msgMsgSize;
+	nact->msg.MsgFontSize        = hd_up(save_base->msgMsgSize);
 	nact->msg.MsgFontColor       = save_base->msgMsgColor;
 	nact->msg.WinBackgroundColor = save_base->msgBackColor;
 	nact->msg.WinFrameColor      = save_base->msgFrameColor;
@@ -597,20 +598,20 @@ int save_loadAll(int no) {
 		int j = format == SAVEFMT_XSYS35
 			? (i + 1) % SELWINMAX  // For savedata compatibility
 			: i;
-		nact->sel.wininfo[j].x      = save_base->selWinInfo[i].x;
-		nact->sel.wininfo[j].y      = save_base->selWinInfo[i].y;
-		nact->sel.wininfo[j].width  = save_base->selWinInfo[i].width;
-		nact->sel.wininfo[j].height = save_base->selWinInfo[i].height;
+		nact->sel.wininfo[j].x      = hd_up(save_base->selWinInfo[i].x);
+		nact->sel.wininfo[j].y      = hd_up(save_base->selWinInfo[i].y);
+		nact->sel.wininfo[j].width  = hd_up(save_base->selWinInfo[i].width);
+		nact->sel.wininfo[j].height = hd_up(save_base->selWinInfo[i].height);
 		// nact->sel.wininfo[i].save   = true;
 	}
 	for (int i = 0; i < MSGWINMAX; i++) {
 		int j = format == SAVEFMT_XSYS35
 			? (i + 1) % MSGWINMAX  // For savedata compatibility
 			: i;
-		nact->msg.wininfo[j].x      = save_base->msgWinInfo[i].x;
-		nact->msg.wininfo[j].y      = save_base->msgWinInfo[i].y;
-		nact->msg.wininfo[j].width  = save_base->msgWinInfo[i].width;
-		nact->msg.wininfo[j].height = save_base->msgWinInfo[i].height;
+		nact->msg.wininfo[j].x      = hd_up(save_base->msgWinInfo[i].x);
+		nact->msg.wininfo[j].y      = hd_up(save_base->msgWinInfo[i].y);
+		nact->msg.wininfo[j].width  = hd_up(save_base->msgWinInfo[i].width);
+		nact->msg.wininfo[j].height = hd_up(save_base->msgWinInfo[i].height);
 		// nact->msg.wininfo[i].savedImage = NULL;
 		// nact->msg.wininfo[i].save   = false;
 	}
@@ -650,11 +651,11 @@ int save_saveAll(int no) {
 	/* 各種データのセーブ */
 	strncpy(save_base.ID, save_signature[format], 32);
 	save_base.version       = SAVE_DATAVERSION;
-	save_base.selMsgSize    = (uint8_t)nact->sel.MsgFontSize;
+	save_base.selMsgSize    = (uint8_t)hd_down(nact->sel.MsgFontSize);
 	save_base.selMsgColor   = (uint8_t)nact->sel.MsgFontColor;
 	save_base.selBackColor  = (uint8_t)nact->sel.WinBackgroundColor;
 	save_base.selFrameColor = (uint8_t)nact->sel.WinFrameColor;
-	save_base.msgMsgSize    = (uint8_t)nact->msg.MsgFontSize;
+	save_base.msgMsgSize    = (uint8_t)hd_down(nact->msg.MsgFontSize);
 	save_base.msgMsgColor   = (uint8_t)nact->msg.MsgFontColor;
 	save_base.msgBackColor  = (uint8_t)nact->msg.WinBackgroundColor;
 	save_base.msgFrameColor = (uint8_t)nact->msg.WinFrameColor;
@@ -665,20 +666,20 @@ int save_saveAll(int no) {
 		int j = format == SAVEFMT_XSYS35
 			? (i + 1) % SELWINMAX  // For savedata compatibility
 			: i;
-		save_base.selWinInfo[i].x      = (uint16_t)nact->sel.wininfo[j].x;
-		save_base.selWinInfo[i].y      = (uint16_t)nact->sel.wininfo[j].y;
-		save_base.selWinInfo[i].width  = (uint16_t)nact->sel.wininfo[j].width;
-		save_base.selWinInfo[i].height = (uint16_t)nact->sel.wininfo[j].height;
+		save_base.selWinInfo[i].x      = (uint16_t)hd_down(nact->sel.wininfo[j].x);
+		save_base.selWinInfo[i].y      = (uint16_t)hd_down(nact->sel.wininfo[j].y);
+		save_base.selWinInfo[i].width  = (uint16_t)hd_down(nact->sel.wininfo[j].width);
+		save_base.selWinInfo[i].height = (uint16_t)hd_down(nact->sel.wininfo[j].height);
 	}
 	
 	for (int i = 0; i < MSGWINMAX; i++) {
 		int j = format == SAVEFMT_XSYS35
 			? (i + 1) % MSGWINMAX  // For savedata compatibility
 			: i;
-		save_base.msgWinInfo[i].x      = (uint16_t)nact->msg.wininfo[j].x;
-		save_base.msgWinInfo[i].y      = (uint16_t)nact->msg.wininfo[j].y;
-		save_base.msgWinInfo[i].width  = (uint16_t)nact->msg.wininfo[j].width;
-		save_base.msgWinInfo[i].height = (uint16_t)nact->msg.wininfo[j].height;
+		save_base.msgWinInfo[i].x      = (uint16_t)hd_down(nact->msg.wininfo[j].x);
+		save_base.msgWinInfo[i].y      = (uint16_t)hd_down(nact->msg.wininfo[j].y);
+		save_base.msgWinInfo[i].width  = (uint16_t)hd_down(nact->msg.wininfo[j].width);
+		save_base.msgWinInfo[i].height = (uint16_t)hd_down(nact->msg.wininfo[j].height);
 	}
 
 	fseek(fp, sizeof(asd_baseHdr), SEEK_SET);

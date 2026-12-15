@@ -26,6 +26,7 @@
 #include "xsystem35.h"
 #include "scenario.h"
 #include "ags.h"
+#include "hd.h"
 
 void commandWW() {
 	int x_size,y_size,color;
@@ -33,7 +34,7 @@ void commandWW() {
 	y_size = getCaliValue();
 	color  = getCaliValue();
 	
-	ags_setWorldSize(x_size, y_size, color);
+	ags_setWorldSize(hd_up(x_size), hd_up(y_size), color);
 	
         TRACE("WW %d,%d,%d:",x_size, y_size, color);
 }
@@ -45,7 +46,7 @@ void commandWV() {
 	size_x  = getCaliValue();
 	size_y  = getCaliValue();
 	
-	ags_setViewArea(start_x, start_y, size_x, size_y);
+	ags_setViewArea(hd_up(start_x), hd_up(start_y), hd_up(size_x), hd_up(size_y));
 	ags_updateFull();
 	
 	TRACE("WV %d,%d,%d,%d:",start_x,start_y,size_x, size_y);
@@ -81,7 +82,7 @@ void commandWX() {
 	cy = getCaliValue();
 	
 	ags_setExposeSwitch(true);
-	ags_updateArea(x0, y0, cx, cy);
+	ags_updateArea(hd_up(x0), hd_up(y0), hd_up(cx), hd_up(cy));
 	
 	TRACE("WX %d,%d,%d,%d:", x0, y0, cx, cy);
 }

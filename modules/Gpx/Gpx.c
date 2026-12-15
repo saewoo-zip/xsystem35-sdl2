@@ -45,12 +45,21 @@
 #include "graph_blend_amap.h"
 
 #include "effectcopy.h"
+#include "hd.h"
 #include "ngraph.h"
 
 #define MAX_SURFACE 256
 
 
 
+
+// Reads a length/coordinate argument given in script (640x480) pixels and
+// converts it to physical pixels.
+static int getCaliPx(void) {
+	return hd_up(getCaliValue());
+}
+
+#define HD_WARN_ONCE(name) hd_warn_unaudited(name)
 
 static int pre_freesurfno; /* 直前に開放した surface no */
 static surface_t *suf[MAX_SURFACE];
@@ -136,8 +145,8 @@ static void Create() {
 	   bpp   : surface の深さ(24bppのみサポート)
 	*/
 	vmvar_t *var   = getCaliVariable();
-	int width  = getCaliValue();
-	int height = getCaliValue();
+	int width  = getCaliPx();
+	int height = getCaliPx();
 	int bpp    = getCaliValue();
 
 	surface_t *s = sf_create_surface(width, height);
@@ -163,8 +172,8 @@ static void CreatePixelOnly() {
 	   bpp   : surface の深さ(24bpp only)
 	*/
 	vmvar_t *var   = getCaliVariable();
-	int width  = getCaliValue();
-	int height = getCaliValue();
+	int width  = getCaliPx();
+	int height = getCaliPx();
 	int bpp    = getCaliValue();
 
 	surface_t *s = sf_create_pixel(width, height);
@@ -189,8 +198,8 @@ static void CreateAMapOnly() {
 	   height: surface の高さ
 	*/
 	vmvar_t *var   = getCaliVariable();
-	int width  = getCaliValue();
-	int height = getCaliValue();
+	int width  = getCaliPx();
+	int height = getCaliPx();
 	surface_t *s;
 	
 	s = sf_create_alpha(width, height);
@@ -281,7 +290,7 @@ static void GetWidth() {
 	if (s == NULL) {
 		*var = 0;
 	} else {
-		*var = s->width;
+		*var = hd_down(s->width);
 	}
 	
 	TRACE("Gpx.GetWidth %d,%d:", p1, *var);
@@ -303,7 +312,7 @@ static void GetHeight() {
 	if (s == NULL) {
 		*var = 0;
 	} else {
-		*var = s->height;
+		*var = hd_down(s->height);
 	}
 	
 	TRACE("Gpx.GetHeight %d,%d:", p1, *var);
@@ -382,13 +391,13 @@ static void Copy() {
 	   sh: 転送元 高さ
 	*/
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
 	int ss = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int sw = getCaliValue();
-	int sh = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int sw = getCaliPx();
+	int sh = getCaliPx();
 	surface_t *src, *dst;
 	
 	TRACE("Gpx.Copy %d,%d,%d,%d,%d,%d,%d,%d:", ds, dx, dy, ss, sx, sy, sw, sh);
@@ -400,13 +409,13 @@ static void Copy() {
 
 static void CopyBright(void) {
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
 	int ss = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int w = getCaliValue();
-	int h = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int w = getCaliPx();
+	int h = getCaliPx();
 	int lv = getCaliValue();
 
 	surface_t *dst = sf_get(ds);
@@ -430,13 +439,13 @@ static void CopyAMap() {
 	   sh: 転送元 高さ
 	*/
 	int da = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
 	int sa = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int sw = getCaliValue();
-	int sh = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int sw = getCaliPx();
+	int sh = getCaliPx();
 	surface_t *src, *dst;
 	
 	TRACE("Gpx.CopyAMap %d,%d,%d,%d,%d,%d,%d,%d:", da, dx, dy, sa, sx, sy, sw, sh);
@@ -448,13 +457,13 @@ static void CopyAMap() {
 
 static void Blend(void) {
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
 	int ss = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int w = getCaliValue();
-	int h = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int w = getCaliPx();
+	int h = getCaliPx();
 	int lv = getCaliValue();
 
 	surface_t *dst = sf_get(ds);
@@ -506,13 +515,13 @@ static void BlendAMap() {
 	   sh: 転送元 高さ
 	*/
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
 	int ss = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int sw = getCaliValue();
-	int sh = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int sw = getCaliPx();
+	int sh = getCaliPx();
 	surface_t *src, *dst;
 	
 	TRACE("Gpx.BlendAMap %d,%d,%d,%d,%d,%d,%d,%d:", ds, dx, dy, ss, sx, sy, sw, sh);
@@ -682,10 +691,10 @@ static void Fill() {
 	   b : 塗りつぶし色 青
 	*/
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
-	int dw = getCaliValue();
-	int dh = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
+	int dw = getCaliPx();
+	int dh = getCaliPx();
 	int r  = getCaliValue();
 	int g  = getCaliValue();
 	int b  = getCaliValue();
@@ -699,10 +708,10 @@ static void Fill() {
 
 static void FillAlphaColor() { /* not used ? */
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
-	int dw = getCaliValue();
-	int dh = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
+	int dw = getCaliPx();
+	int dh = getCaliPx();
 	int r = getCaliValue();
 	int g = getCaliValue();
 	int b = getCaliValue();
@@ -717,10 +726,10 @@ static void FillAlphaColor() { /* not used ? */
 
 static void FillAMap(void) {
 	int ds = getCaliValue();
-	int x = getCaliValue();
-	int y = getCaliValue();
-	int w = getCaliValue();
-	int h = getCaliValue();
+	int x = getCaliPx();
+	int y = getCaliPx();
+	int w = getCaliPx();
+	int h = getCaliPx();
 	int lv = getCaliValue();
 
 	surface_t *dst = sf_get(ds);
@@ -743,10 +752,10 @@ static void FillAMapOverBorder() {
 	   d : 閾値を超えた場合の設定値
 	*/
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
-	int dw = getCaliValue();
-	int dh = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
+	int dw = getCaliPx();
+	int dh = getCaliPx();
 	int s = getCaliValue();
 	int d = getCaliValue();
 	surface_t *dst;
@@ -823,13 +832,13 @@ static void SpriteCopyAMap() {
 	   cl: 転送しない alpha 値
 	*/
 	int da = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
 	int sa = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int sw = getCaliValue();
-	int sh = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int sw = getCaliPx();
+	int sh = getCaliPx();
 	int cl = getCaliValue();
 	surface_t *src, *dst;
 	
@@ -853,10 +862,10 @@ static void BrightDestOnly() {
 	   r : 指定明るさ (255: 明るさ 100%, pixel値そのもの)
 	*/
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
-	int dw = getCaliValue();
-	int dh = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
+	int dw = getCaliPx();
+	int dh = getCaliPx();
 	int r  = getCaliValue();
 	surface_t *dst;
 	
@@ -918,15 +927,15 @@ static void CopyStretch() {
 	   sh: 転送元 高さ
 	*/
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
-	int dw = getCaliValue();
-	int dh = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
+	int dw = getCaliPx();
+	int dh = getCaliPx();
 	int ss = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int sw = getCaliValue();
-	int sh = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int sw = getCaliPx();
+	int sh = getCaliPx();
 	surface_t *src, *dst;
 
 	TRACE("Gpx.CopyStretch %d,%d,%d,%d,%d,%d,%d,%d,%d,%d:", ds, dx, dy, dw, dh, ss, sx, sy, sw, sh);
@@ -968,15 +977,15 @@ static void CopyStretchBlendAMap() {
 	   sh: 転送元 高さ
 	*/
 	int ds = getCaliValue();
-	int dx = getCaliValue();
-	int dy = getCaliValue();
-	int dw = getCaliValue();
-	int dh = getCaliValue();
+	int dx = getCaliPx();
+	int dy = getCaliPx();
+	int dw = getCaliPx();
+	int dh = getCaliPx();
 	int ss = getCaliValue();
-	int sx = getCaliValue();
-	int sy = getCaliValue();
-	int sw = getCaliValue();
-	int sh = getCaliValue();
+	int sx = getCaliPx();
+	int sy = getCaliPx();
+	int sw = getCaliPx();
+	int sh = getCaliPx();
 	surface_t *src, *dst;
 	
 	TRACE("Gpx.CopyStretchBlendAMap %d,%d,%d,%d,%d,%d,%d,%d,%d,%d:", ds, dx, dy, dw, dh, ss, sx, sy, sw, sh);
@@ -1001,6 +1010,7 @@ static void StretchBlendScreen2x2() { /* not used ? */
 
 
 static void StretchBlendScreen2x2WDS() {
+	HD_WARN_ONCE("Gpx.StretchBlendScreen2x2WDS");
 	/*
 	  Gpx.StretchBlenfScreen2x2WDS(): ２枚の surface を縦横２倍に拡大しつつ
                                          alpha blend (飽和加算)する
@@ -1055,16 +1065,16 @@ static void BlendScreenWDS() {
 	   sh : 転送元 高さ
 	*/
 	int ds  = getCaliValue();
-	int dx  = getCaliValue();
-	int dy  = getCaliValue();
+	int dx  = getCaliPx();
+	int dy  = getCaliPx();
 	int ss1 = getCaliValue();
-	int sx1 = getCaliValue();
-	int sy1 = getCaliValue();
+	int sx1 = getCaliPx();
+	int sy1 = getCaliPx();
 	int ss2 = getCaliValue();
-	int sx2 = getCaliValue();
-	int sy2 = getCaliValue();
-	int sw  = getCaliValue();
-	int sh  = getCaliValue();
+	int sx2 = getCaliPx();
+	int sy2 = getCaliPx();
+	int sw  = getCaliPx();
+	int sh  = getCaliPx();
 	surface_t *src1, *src2, *dst;
 	
 	TRACE("Gpx.BlendScreenWDS %d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d:", ds, dx, dy, ss1, sx1, sy1, ss2, sx2, sy2, sw, sh);
@@ -1106,16 +1116,16 @@ static void EffectCopy() {
 	    13: CE36 (下->上クロスフェード)
 	*/
 	int no   = getCaliValue();
-	int dx   = getCaliValue();
-	int dy   = getCaliValue();
+	int dx   = getCaliPx();
+	int dy   = getCaliPx();
 	int ss1  = getCaliValue();
-	int sx1  = getCaliValue();
-	int sy1  = getCaliValue();
+	int sx1  = getCaliPx();
+	int sy1  = getCaliPx();
 	int ss2  = getCaliValue();
-	int sx2  = getCaliValue();
-	int sy2  = getCaliValue();
-	int sw   = getCaliValue();
-	int sh   = getCaliValue();
+	int sx2  = getCaliPx();
+	int sy2  = getCaliPx();
+	int sw   = getCaliPx();
+	int sh   = getCaliPx();
 	int time = getCaliValue();
 	vmvar_t *var = getCaliVariable();
 

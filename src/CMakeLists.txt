@@ -12,6 +12,7 @@ add_library(src_lib STATIC
   filecheck.c
   font.c
   gameresource.c
+  hd.c
   hankaku.c
   mmap.c
   msgqueue.c
@@ -75,6 +76,7 @@ target_sources(xsystem35 PRIVATE
   effect.c
   event.c
   hacks.c
+  hd_cg.c
   hdtest.c
   gfx_draw.c
   gfx_image.c

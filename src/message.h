@@ -37,6 +37,7 @@ extern void msg_nextPage(bool clear);
 extern void msg_hitAnyKey();
 extern void msg_openWindow(int W, int C1, int C2, int N, int M);
 extern void msg_setMessageLocation(int x, int y);
+extern void msg_restoreMessageLocation(int x, int y);
 extern void msg_getMessageLocation(struct SDL_Point *loc);
 extern void msg_mg6_command(int cmd);
 

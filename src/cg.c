@@ -45,6 +45,7 @@
 #include "ald_manager.h"
 #include "filecheck.h"
 #include "cache.h"
+#include "hd.h"
 
 static int *censor_list;  // sorted list of cg numbers
 static int censor_list_size;
@@ -306,6 +307,8 @@ static cgdata *loader(int no) {
 		if (is_censored_cg(no)) {
 			cg_mosaic(cg);
 		}
+		/* HD: convert to physical resolution (HD file or nearest) */
+		cg = hd_load_cg(no, cg);
 		/* insert to cache */
 		size_t size = (size_t)cg->width * cg->height * (cg->depth / 8);
 		cg->refcnt = 1;
@@ -338,7 +341,7 @@ void cg_init(void) {
 		.is_pinned = cg_is_pinned,
 	};
 	cache_destroy(cg_cache);
-	cg_cache = cache_new((size_t)CG_CACHE_SIZE, &ops);
+	cg_cache = cache_new((size_t)CG_CACHE_SIZE * hd_k() * hd_k(), &ops);
 	cg_reset();
 }
 

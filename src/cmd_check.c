@@ -26,6 +26,7 @@
 
 #include "portab.h"
 #include "cmd_check.h"
+#include "hd.h"
 #include "debugger.h"
 #include "scenario.h"
 #include "xsystem35.h"
@@ -33,6 +34,7 @@
 #include "message.h"
 #include "input.h"
 #include "gfx.h"
+#include "hd.h"
 
 static void undeferr();
 
@@ -363,9 +365,9 @@ void exec_command(void) {
 		case 0x35:
 			commands2F35(); break;
 		case 0x36:
-			commands2F36(); break;
+			HD_UNAUDITED("2F36", commands2F36()); break;
 		case 0x37:
-			commands2F37(); break;
+			HD_UNAUDITED("2F37", commands2F37()); break;
 		case 0x38:
 			commands2F38(); break;
 		case 0x39:
@@ -387,9 +389,9 @@ void exec_command(void) {
 		case 0x41:
 			commands2F41(); break;
 		case 0x42:
-			commands2F42(); break;
+			HD_UNAUDITED("2F42", commands2F42()); break;
 		case 0x43:
-			commands2F43(); break;
+			HD_UNAUDITED("2F43", commands2F43()); break;
 		case 0x44:
 			commandMHH(); break;
 		case 0x45:
@@ -439,11 +441,11 @@ void exec_command(void) {
 		case 0x5b:
 			commands2F5B(); break;
 		case 0x5c:
-			commands2F5C(); break;
+			HD_UNAUDITED("2F5C", commands2F5C()); break;
 		case 0x5d:
 			commands2F5D(); break;
 		case 0x5e:
-			commands2F5E(); break;
+			HD_UNAUDITED("2F5E", commands2F5E()); break;
 		case 0x5f:
 			commands2F5F(); break;
 		case 0x60:
@@ -591,37 +593,37 @@ void exec_command(void) {
 	case 'C':
 		switch(sl_getc()) {
 		case 'B':
-			commandCB(); break;
+			HD_UNAUDITED("CB", commandCB()); break;
 		case 'C':
-			commandCC(); break;
+			HD_UNAUDITED("CC", commandCC()); break;
 		case 'D':
-			commandCD(); break;
+			HD_UNAUDITED("CD", commandCD()); break;
 		case 'E':
-			commandCE(); break;
+			HD_UNAUDITED("CE", commandCE()); break;
 		case 'F':
-			commandCF(); break;
+			HD_UNAUDITED("CF", commandCF()); break;
 		case 'K':
-			commandCK(); break;
+			HD_UNAUDITED("CK", commandCK()); break;
 		case 'L':
-			commandCL(); break;
+			HD_UNAUDITED("CL", commandCL()); break;
 		case 'M':
-			commandCM(); break;
+			HD_UNAUDITED("CM", commandCM()); break;
 		case 'P':
-			commandCP(); break;
+			HD_UNAUDITED("CP", commandCP()); break;
 		case 'S':
-			commandCS(); break;
+			HD_UNAUDITED("CS", commandCS()); break;
 		case 'T':
-			commandCT(); break;
+			HD_UNAUDITED("CT", commandCT()); break;
 		case 'U':
-			commandCU(); break;
+			HD_UNAUDITED("CU", commandCU()); break;
 		case 'V':
-			commandCV(); break;
+			HD_UNAUDITED("CV", commandCV()); break;
 		case 'X':
-			commandCX(); break;
+			HD_UNAUDITED("CX", commandCX()); break;
 		case 'Y':
-			commandCY(); break;
+			HD_UNAUDITED("CY", commandCY()); break;
 		case 'Z':
-			commandCZ(); break;
+			HD_UNAUDITED("CZ", commandCZ()); break;
 		default:
 			undeferr();
 		}
@@ -811,7 +813,7 @@ void exec_command(void) {
 		case 'I':
 			commandMI(':'); break;
 		case 'J':
-			commandMJ(); break;
+			HD_UNAUDITED("MJ", commandMJ()); break;
 		case 'L':
 			commandML(); break;
 		case 'M':
@@ -929,11 +931,11 @@ void exec_command(void) {
 		case 'T':
 			switch(sl_getc()) {
 			case 0:
-				commandPT0(); break;
+				HD_UNAUDITED("PT0", commandPT0()); break;
 			case 1:
-				commandPT1(); break;
+				HD_UNAUDITED("PT1", commandPT1()); break;
 			case 2:
-				commandPT2(); break;
+				HD_UNAUDITED("PT2", commandPT2()); break;
 			default:
 				undeferr();
 			}
@@ -1031,47 +1033,47 @@ void exec_command(void) {
 	case 'V':
 		switch(sl_getc()) {
 		case 'C':
-			commandVC(); break;
+			HD_UNAUDITED("VC", commandVC()); break;
 		case 'P':
-			commandVP(); break;
+			HD_UNAUDITED("VP", commandVP()); break;
 		case 'S':
-			commandVS(); break;
+			HD_UNAUDITED("VS", commandVS()); break;
 		case 'G':
-			commandVG(); break;
+			HD_UNAUDITED("VG", commandVG()); break;
 		case 'H':
-			commandVH(); break;
+			HD_UNAUDITED("VH", commandVH()); break;
 		case 'F':
-			commandVF(); break;
+			HD_UNAUDITED("VF", commandVF()); break;
 		case 'V':
-			commandVV(); break;
+			HD_UNAUDITED("VV", commandVV()); break;
 		case 'R':
-			commandVR(); break;
+			HD_UNAUDITED("VR", commandVR()); break;
 		case 'W':
-			commandVW(); break;
+			HD_UNAUDITED("VW", commandVW()); break;
 		case 'E':
-			commandVE(); break;
+			HD_UNAUDITED("VE", commandVE()); break;
 		case 'Z':
-			commandVZ(); break;
+			HD_UNAUDITED("VZ", commandVZ()); break;
 		case 'X':
-			commandVX(); break;
+			HD_UNAUDITED("VX", commandVX()); break;
 		case 'T':
-			commandVT(); break;
+			HD_UNAUDITED("VT", commandVT()); break;
 		case 'B':
-			commandVB(); break;
+			HD_UNAUDITED("VB", commandVB()); break;
 		case 'I':
 			switch(sl_getc()) {
 			case 'C':
-				commandVIC(); break;
+				HD_UNAUDITED("VIC", commandVIC()); break;
 			case 'P':
-				commandVIP(); break;
+				HD_UNAUDITED("VIP", commandVIP()); break;
 			default:
 				undeferr();
 			}
 			break;
 		case 'A':
-			commandVA(); break;
+			HD_UNAUDITED("VA", commandVA()); break;
 		case 'J':
-			commandVJ(); break;
+			HD_UNAUDITED("VJ", commandVJ()); break;
 		default:
 			undeferr();
 		}

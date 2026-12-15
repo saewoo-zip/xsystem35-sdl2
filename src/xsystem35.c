@@ -68,6 +68,7 @@
 #include "msgskip.h"
 #include "texthook.h"
 #include "hdtest.h"
+#include "hd.h"
 
 static char *gameResourceFile = "xsystem35.gr";
 static void    sys35_usage(bool verbose);
@@ -140,6 +141,8 @@ static void sys35_usage(bool verbose) {
 	puts(" -noantialias            : never use antialiased string");
 	puts(" -fullscreen             : start with fullscreen");
 	puts(" -integerscale           : use integer scaling when resizing");
+	puts(" -hdscale K              : render internally at K times (1-4) the 640x480 resolution");
+	puts(" -hddir dir              : directory of HD CGs (CGnnnn.webp/.qnt), default 'hd'");
 	puts(" -noimagecursor          : disable image cursor");
 	puts(" -version                : show version");
 	puts(" -test-screenshot ms:path : (test) save a BMP screenshot at ms after start");
@@ -290,6 +293,18 @@ static void sys35_ParseOption(int *argc, char **argv) {
 			exit(0);
 		} else if (0 == strcmp(argv[i], "-integerscale")) {
 			integer_scaling = true;
+		} else if (0 == strcmp(argv[i], "-hdscale")) {
+			if (i == *argc - 1 || !hd_set_scale(atoi(argv[i + 1]))) {
+				fprintf(stderr, "xsystem35: -hdscale requires an integer 1-%d\n\n", HD_MAX_SCALE);
+				sys35_usage(false);
+			}
+			i++;
+		} else if (0 == strcmp(argv[i], "-hddir")) {
+			if (i == *argc - 1) {
+				fprintf(stderr, "xsystem35: -hddir requires a directory name\n\n");
+				sys35_usage(false);
+			}
+			hd_set_dir(argv[++i]);
 		} else if (0 == strcmp(argv[i], "-mute_on_unfocus")) {
 			volume_set_mute_on_unfocus(true);
 		} else if (0 == strcmp(argv[i], "-game")) {
@@ -376,6 +391,14 @@ static void check_profile() {
 
 	/* enable integer scaling */
 	get_boolean_profile("integerscale", &integer_scaling);
+
+	/* HD rendering */
+	param = get_profile("hd_scale");
+	if (param && !hd_set_scale(atoi(param)))
+		sys_error("Invalid hd_scale '%s' (must be an integer 1-%d)", param, HD_MAX_SCALE);
+	param = get_profile("hd_dir");
+	if (param)
+		hd_set_dir(param);
 
 	/* mute audio while the window is unfocused */
 	bool mute_on_unfocus;

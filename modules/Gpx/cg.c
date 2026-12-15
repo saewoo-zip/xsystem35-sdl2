@@ -37,6 +37,7 @@
 #include "ngraph.h"
 #include "dri.h"
 #include "ald_manager.h"
+#include "hd.h"
 
 /**
  * バッファのデータがどのCG形式かを最初の数バイトをみてチェック
@@ -62,28 +63,31 @@ static CG_TYPE check_cgformat(uint8_t *data) {
  * @return CG が展開された surface
  *         未知の形式のときは NULL が返る
  */
-static surface_t *sf_getcg(void *b, size_t size) {
+static surface_t *sf_getcg(int no, void *b, size_t size) {
 	surface_t *sf;
 	cgdata *cg;
 
 	switch(check_cgformat(b)) {
 	case ALCG_PMS8:
 		// Load as an alpha map
-		cg = pms256_extract(b);
+		cg = hd_load_cg(no, pms256_extract(b));
 		cg->alpha = cg->pic;
 		cg->pic = NULL;
 		sf = sf_create_alpha(cg->width, cg->height);
 		gfx_drawImageAlphaMap(cg, sf, 0, 0);
 		break;
 	case ALCG_PMS16:
-		cg = pms64k_extract(b);
+		cg = hd_load_cg(no, pms64k_extract(b));
 		sf = cg->alpha
 			? sf_create_surface(cg->width, cg->height)
 			: sf_create_pixel(cg->width, cg->height);
-		gfx_drawImage16(cg, sf, 0, 0, 255, false);
+		if (cg->depth == 24)
+			gfx_drawImage24(cg, sf, 0, 0, 255);
+		else
+			gfx_drawImage16(cg, sf, 0, 0, 255, false);
 		break;
 	case ALCG_QNT:
-		cg = qnt_extract(b);
+		cg = hd_load_cg(no, qnt_extract(b));
 		sf = cg->alpha
 			? sf_create_surface(cg->width, cg->height)
 			: sf_create_pixel(cg->width, cg->height);
@@ -112,7 +116,7 @@ surface_t *sf_loadcg_no(int no) {
 		return NULL;
 	}
 	
-	sf = sf_getcg(dfile->data, dfile->size);
+	sf = sf_getcg(no, dfile->data, dfile->size);
 	
 	ald_freedata(dfile);
 

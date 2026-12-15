@@ -22,6 +22,9 @@
 #include "gfx.h"
 #include "nact.h"
 #include "hdtest.h"
+#include "hd.h"
+#include "message.h"
+#include "selection.h"
 
 #define MAX_SHOTS 32
 
@@ -73,6 +76,12 @@ void hdtest_poll(void) {
 		if (shots[i].done || now < shots[i].ms)
 			continue;
 		shots[i].done = true;
+		// Report the message/selection window rectangles (logical pixels) so that the
+		// comparison script can mask them.
+		if (nact->msg.win)
+			fprintf(stderr, "hdtest: rect msg %d %d %d %d\n", hd_down(nact->msg.win->x), hd_down(nact->msg.win->y), hd_down(nact->msg.win->width), hd_down(nact->msg.win->height));
+		if (nact->sel.win)
+			fprintf(stderr, "hdtest: rect sel %d %d %d %d\n", hd_down(nact->sel.win->x), hd_down(nact->sel.win->y), hd_down(nact->sel.win->width), hd_down(nact->sel.win->height));
 		if (save_screenshot(shots[i].path))
 			fprintf(stderr, "hdtest: screenshot %s at %u ms\n", shots[i].path, (unsigned)now);
 		else

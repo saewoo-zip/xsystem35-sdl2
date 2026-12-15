@@ -26,12 +26,15 @@
 #include "xsystem35.h"
 #include "scenario.h"
 #include "ags.h"
+#include "hd.h"
 
 typedef struct {
 	SDL_Rect r;
 	int pal;
 } Ecomtbl;
 
+// The table holds logical coordinates (what scripts passed to ES and read back
+// with EG, and test points against with EM/EN); EC scales them.
 static Ecomtbl tbl[100];
 
 void commandES() {
@@ -55,7 +58,7 @@ void commandEC() {
 	int num = getCaliValue();
 	Ecomtbl *e;
 	SDL_Rect *r;
-	int adj = nact->patch_ec ? 0 : -1;
+	int adj = hd_up(nact->patch_ec ? 0 : -1);
 	
 	if (num == 0) {
 		r = &nact->ags.view_area;
@@ -63,8 +66,11 @@ void commandEC() {
 		ags_updateArea(r->x, r->y, r->w + adj, r->h + adj);
 	} else {
 		e = &tbl[num - 1];
-		ags_fillRectangle(e->r.x, e->r.y, e->r.w + adj, e->r.h + adj, e->pal);
-		ags_updateArea(e->r.x, e->r.y, e->r.w + adj, e->r.h + adj);
+		{
+			int x = hd_up(e->r.x), y = hd_up(e->r.y), w = hd_up(e->r.w) + adj, h = hd_up(e->r.h) + adj;
+			ags_fillRectangle(x, y, w, h, e->pal);
+			ags_updateArea(x, y, w, h);
+		}
 	}
 	TRACE("EC %d:", num);
 }

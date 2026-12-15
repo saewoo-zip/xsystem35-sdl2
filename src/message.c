@@ -37,6 +37,7 @@
 #include "ags.h"
 #include "nact.h"
 #include "texthook.h"
+#include "hd.h"
 
 /* ショートカット */
 #define msg nact->msg
@@ -60,7 +61,7 @@ static void msgget_at_a();
 
 void msg_init() {
 	/* メッセージフォントの大きさ */
-	msg.MsgFontSize = 16;
+	msg.MsgFontSize = hd_up(16);
 	
 	/* 各種色 */
 	msg.MsgFontColor             = 255;
@@ -70,7 +71,7 @@ void msg_init() {
 	msg.WinBackgroundTransparent = 255;
 	
 	msg.AutoPageChange = true;  /* 自動改ページ */
-	msg.LineIncrement  = 2;     /* 改行幅 */
+	msg.LineIncrement  = hd_up(2);     /* 改行幅 */
 	msg.WinBackgroundTransparentColor = -1; /* Window背景の透過色 -1:指定無し*/
 	
 	/* MG コマンドによるメッセージの文字列変数への取り込み */
@@ -88,10 +89,10 @@ void msg_init() {
 	memset(msg.wininfo, 0, sizeof(msg.wininfo));
 
 	for (int i = 0; i < MSGWINMAX; i++) {
-		msg.wininfo[i].x = 100;
-		msg.wininfo[i].y = 300;
-		msg.wininfo[i].width = 400;
-		msg.wininfo[i].height = 90;
+		msg.wininfo[i].x = hd_up(100);
+		msg.wininfo[i].y = hd_up(300);
+		msg.wininfo[i].width = hd_up(400);
+		msg.wininfo[i].height = hd_up(90);
 	}
 	msg.winno = 1;
 	msg.win = &msg.wininfo[1];
@@ -176,7 +177,7 @@ void msg_nextPage(bool innerclear) {
 				if (frameType != WINDOW_FRAME_LINE) {
 					ags_putRegion(msg.win->savedimg, msg.win->x, msg.win->y);
 				} else {
-					ags_putRegion(msg.win->savedimg, msg.win->x-8, msg.win->y-8);
+					ags_putRegion(msg.win->savedimg, msg.win->x - hd_up(8), msg.win->y - hd_up(8));
 				}
 			}	
 			ags_wrapColor(msg.win->x,     msg.win->y,
@@ -233,15 +234,15 @@ void msg_openWindow(int W, int C1, int C2, int N, int M) {
 				ags_delRegion(msg.win->savedimg);
 			}
 			if (msg.win->save) {
-				msg.win->savedimg = ags_saveRegion(msg.win->x -8, msg.win->y -8, msg.win->width +16, msg.win->height +16);
+				msg.win->savedimg = ags_saveRegion(msg.win->x - hd_up(8), msg.win->y - hd_up(8), msg.win->width + hd_up(16), msg.win->height + hd_up(16));
 			} else {
 				msg.win->savedimg = NULL;
 			}
 		} else {
 			/* restore window */
 			if (msg.win->savedimg != NULL) {
-				ags_putRegion(msg.win->savedimg, msg.win->x -8, msg.win->y -8);
-				ags_updateArea(msg.win->x -8, msg.win->y -8, msg.win->width +16, msg.win->height +16);
+				ags_putRegion(msg.win->savedimg, msg.win->x - hd_up(8), msg.win->y - hd_up(8));
+				ags_updateArea(msg.win->x - hd_up(8), msg.win->y - hd_up(8), msg.win->width + hd_up(16), msg.win->height + hd_up(16));
 			}
 		}
 		frameDot = 8;
@@ -262,6 +263,11 @@ void msg_setMessageLocation(int x, int y) {
 	nextLineIsAfterKaigyou = false;
 }
 
+// Called when TOP pops a location from the scenario stack (logical coordinates).
+void msg_restoreMessageLocation(int x, int y) {
+	msg_setMessageLocation(hd_up(x), hd_up(y));
+}
+
 void sl_restoreTextColor(uint8_t type, uint8_t color) {
 	if (type)
 		nact->sel.MsgFontColor = color;
@@ -273,7 +279,7 @@ void sl_restoreTextSize(uint8_t type, int size) {
 	if (type)
 		nact->sel.MsgFontSize = size;
 	else
-		msg.MsgFontSize = size;
+		msg.MsgFontSize = hd_up(size);
 }
 
 void msg_getMessageLocation(SDL_Point *loc) {
@@ -295,15 +301,14 @@ void msg_hitAnyKey() {
 }
 
 static void drawLineFrame(Bcom_WindowInfo *i) {
-	ags_drawRectangle(i->x -8, i->y -8, i->width +16, i->height +16, msg.WinFrameColor);
-	ags_drawRectangle(i->x -7, i->y -7, i->width +14, i->height +14, msg.WinFrameColor);
-	ags_drawRectangle(i->x -6, i->y -6, i->width +12, i->height +12, msg.WinFrameColor);
-	ags_drawRectangle(i->x -5, i->y -5, i->width +10, i->height +10, msg.WinBackgroundColor);
-	ags_drawRectangle(i->x -4, i->y -4, i->width  +8, i->height  +8, msg.WinBackgroundColor);
-	ags_drawRectangle(i->x -3, i->y -3, i->width  +6, i->height  +6, msg.WinFrameColor);
-	ags_drawRectangle(i->x -2, i->y -2, i->width  +4, i->height  +4, msg.WinBackgroundColor);
-	ags_drawRectangle(i->x -1, i->y -1, i->width  +2, i->height  +2, msg.WinBackgroundColor);
-	ags_updateArea(i->x -8, i->y -8, i->width +16, i->height +16);
+	// Each line is 1 logical pixel thick, nested at 1..8 logical pixels outside the window.
+	static const int offsets[8] = {8, 7, 6, 5, 4, 3, 2, 1};
+	for (int n = 0; n < 8; n++) {
+		int o = hd_up(offsets[n]);
+		int col = (n < 3 || n == 5) ? msg.WinFrameColor : msg.WinBackgroundColor;
+		hd_drawRectangle(i->x - o, i->y - o, i->width + 2 * o, i->height + 2 * o, col);
+	}
+	ags_updateArea(i->x - hd_up(8), i->y - hd_up(8), i->width + hd_up(16), i->height + hd_up(16));
 }
 
 static void copyMsgToStrVar(const char *m) {

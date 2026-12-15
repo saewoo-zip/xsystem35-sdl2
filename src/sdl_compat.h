@@ -478,6 +478,15 @@ static inline bool sdl_GetCurrentDisplayMode(SDL_DisplayMode *mode) {
 #endif
 }
 
+// Gets the usable area (desktop minus taskbars etc.) of the primary display.
+static inline bool sdl_GetUsableDisplayBounds(SDL_Rect *rect) {
+#if XSYSTEM35_SDL_VERSION == 2
+	return SDL_GetDisplayUsableBounds(0, rect) == 0;
+#else
+	return SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), rect);
+#endif
+}
+
 // Gets the desktop display mode of the primary display.
 static inline bool sdl_GetDesktopDisplayMode(SDL_DisplayMode *mode) {
 #if XSYSTEM35_SDL_VERSION == 2

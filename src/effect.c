@@ -28,6 +28,7 @@
 #include "gfx.h"
 #include "effect.h"
 #include "gfx_private.h"
+#include "hd.h"
 
 #define M_PIf ((float)M_PI)
 
@@ -289,6 +290,10 @@ static struct effect *crossfade_animation_new(SDL_Rect *rect, EffectTexture *old
 }
 
 static void crossfade_animation_draw_sub(SDL_Rect *rect, EffectTexture *tx, int tx_x, int tx_y, float progress, int band_width, bool lr, bool flip) {
+	// band_width is in logical pixels; the band is band_width * K physical rows.
+	const int k = hd_k();
+	const int alpha_step = 256 / band_width;
+	band_width *= k;
 	int maxstep = (lr ? rect->w : rect->h) + band_width;
 	int band_top = maxstep * progress - band_width;
 	if (band_top > 0) {
@@ -327,7 +332,7 @@ static void crossfade_animation_draw_sub(SDL_Rect *rect, EffectTexture *tx, int 
 		SDL_Rect dr = sr;
 		move_rect(&sr, tx_x, tx_y);
 		move_rect(&dr, rect->x, rect->y);
-		SDL_SetTextureAlphaMod(tx->tx, 255 - (i + 1) * (256 / band_width));
+		SDL_SetTextureAlphaMod(tx->tx, 255 - ((i + 1) * alpha_step) / k);
 		render_effect_texture(tx, &sr, &dr);
 	}
 	SDL_SetTextureAlphaMod(tx->tx, 255);
@@ -854,12 +859,14 @@ static struct effect *blind_new(SDL_Rect *rect, EffectTexture *old, EffectTextur
 }
 
 static void blind_vdraw(float progress, SDL_Rect *rect, EffectTexture *tx_new, int offset_y, bool flip) {
+	// N is the band count; one band is N logical pixels (N * K physical).
 	const int N = 16;
+	const int k = hd_k();
 
-	int nr_bands = rect->h / N + N - 1;
+	int nr_bands = rect->h / (N * k) + N - 1;
 	int step = nr_bands * progress;
 
-	int top = (step - (N - 1)) * N;
+	int top = (step - (N - 1)) * N * k;
 	if (top > 0) {
 		if (top > rect->w)
 			top = rect->w;
@@ -872,10 +879,10 @@ static void blind_vdraw(float progress, SDL_Rect *rect, EffectTexture *tx_new, i
 		render_effect_texture(tx_new, &sr, &dr);
 	}
 	for (int i = 1; i < N; i++) {
-		int y = (step - i) * N;
+		int y = (step - i) * N * k;
 		if (y < 0 || y >= rect->h)
 			continue;
-		SDL_Rect sr = {0, y, rect->w, i};
+		SDL_Rect sr = {0, y, rect->w, i * k};
 		if (flip)
 			flip_rect_v(&sr, rect->h);
 		SDL_Rect dr = sr;
@@ -887,6 +894,7 @@ static void blind_vdraw(float progress, SDL_Rect *rect, EffectTexture *tx_new, i
 
 static void blind_draw(struct effect *eff, float progress) {
 	const int N = 16;
+	const int k = hd_k();
 
 	render_effect_texture(eff->tx_old, NULL, &eff->dst_rect);
 
@@ -895,7 +903,7 @@ static void blind_draw(struct effect *eff, float progress) {
 	}
 	if (eff->type == EFFECT_BLIND_UP_DOWN) {
 		SDL_Rect top_rect = eff->dst_rect;
-		top_rect.h = top_rect.h / (N * 2) * N;
+		top_rect.h = top_rect.h / (N * 2 * k) * N * k;
 		blind_vdraw(progress, &top_rect, eff->tx_new, 0, false);
 
 		SDL_Rect bottom_rect = eff->dst_rect;
@@ -905,10 +913,10 @@ static void blind_draw(struct effect *eff, float progress) {
 	}
 
 	if (eff->type == EFFECT_BLIND_LR || eff->type == EFFECT_BLIND_RL || eff->type == EFFECT_BLIND_DOWN_LR) {
-		int nr_bands = eff->dst_rect.w / N + N - 1;
+		int nr_bands = eff->dst_rect.w / (N * k) + N - 1;
 		int step = nr_bands * progress;
 
-		int lhs = (step - (N - 1)) * N;
+		int lhs = (step - (N - 1)) * N * k;
 		if (lhs > 0) {
 			if (lhs > eff->dst_rect.w)
 				lhs = eff->dst_rect.w;
@@ -920,10 +928,10 @@ static void blind_draw(struct effect *eff, float progress) {
 			render_effect_texture(eff->tx_new, &sr, &dr);
 		}
 		for (int i = 1; i < N; i++) {
-			int x = (step - i) * N;
+			int x = (step - i) * N * k;
 			if (x < 0 || x >= eff->dst_rect.w)
 				continue;
-			SDL_Rect sr = {x, 0, i, eff->dst_rect.h};
+			SDL_Rect sr = {x, 0, i * k, eff->dst_rect.h};
 			if (eff->type == EFFECT_BLIND_RL)
 				flip_rect_h(&sr, eff->dst_rect.w);
 			SDL_Rect dr = sr;
@@ -1155,8 +1163,8 @@ static void linear_blur_draw(struct effect *eff, float progress) {
 	for (int i = 0; i <= step && i < LINEAR_BLUR_STEPS; i++) {
 		if (this->blurred_old[i])
 			continue;
-		this->blurred_old[i] = blur(this, i ? this->blurred_old[i - 1] : eff->tx_old, 1 << i);
-		this->blurred_new[i] = blur(this, i ? this->blurred_new[i - 1] : eff->tx_new, 1 << i);
+		this->blurred_old[i] = blur(this, i ? this->blurred_old[i - 1] : eff->tx_old, (1 << i) * hd_k());
+		this->blurred_new[i] = blur(this, i ? this->blurred_new[i - 1] : eff->tx_new, (1 << i) * hd_k());
 	}
 
 	int i = step < LINEAR_BLUR_STEPS ? step : LINEAR_BLUR_STEPS * 2 - 1 - step;
