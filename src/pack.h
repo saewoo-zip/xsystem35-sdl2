@@ -1,5 +1,5 @@
 /*
- * pack.h  XPK overlay packs (see work/docs/specs/P1-overlay-pack.md)
+ * pack.h  XPK overlay packs (format: README.md, "Overlay packs")
  *
  * Packs are read-only memory-mapped files placed next to the ALDs. They
  * replace or add resources without touching the original archives. A
