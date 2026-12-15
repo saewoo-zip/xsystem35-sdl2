@@ -75,6 +75,7 @@ target_sources(xsystem35 PRIVATE
   effect.c
   event.c
   hacks.c
+  hdtest.c
   gfx_draw.c
   gfx_image.c
   gfx_video.c

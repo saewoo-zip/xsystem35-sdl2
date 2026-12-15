@@ -25,6 +25,7 @@
 #include "debugger.h"
 #include "gfx.h"
 #include "scheduler.h"
+#include "hdtest.h"
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -94,6 +95,7 @@ uint32_t sys_get_ticks(void) {
 }
 
 void sys_sleep(int msec) {
+	hdtest_poll();
 	gfx_updateScreen();
 	dbg_onsleep();
 #ifdef __EMSCRIPTEN__
@@ -116,6 +118,7 @@ EM_JS(void, wait_vsync, (void), {
 #endif
 
 void sys_wait_vsync(void) {
+	hdtest_poll();
 	gfx_updateScreen();
 	dbg_onsleep();
 #ifdef __EMSCRIPTEN__

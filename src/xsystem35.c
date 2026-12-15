@@ -67,6 +67,7 @@
 #include "volume.h"
 #include "msgskip.h"
 #include "texthook.h"
+#include "hdtest.h"
 
 static char *gameResourceFile = "xsystem35.gr";
 static void    sys35_usage(bool verbose);
@@ -141,6 +142,8 @@ static void sys35_usage(bool verbose) {
 	puts(" -integerscale           : use integer scaling when resizing");
 	puts(" -noimagecursor          : disable image cursor");
 	puts(" -version                : show version");
+	puts(" -test-screenshot ms:path : (test) save a BMP screenshot at ms after start");
+	puts(" -test-exit ms            : (test) quit after ms");
 	puts(" -h                      : show this message");
 	puts(" --help                  : show this message");
 	exit(1);
@@ -209,6 +212,8 @@ static void sys35_ParseOption(int *argc, char **argv) {
 		}
 	}
 	for (i = 1; i < *argc; i++) {
+		if (hdtest_parse_option(*argc, argv, &i))
+			continue;
 		if (0 == strcmp(argv[i], "-savedir")) {
 			if (i == *argc - 1) {
 				fprintf(stderr, "xsystem35: The -savedir option requires directory name\n\n");
