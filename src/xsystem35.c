@@ -69,11 +69,17 @@
 #include "texthook.h"
 #include "hdtest.h"
 #include "hd.h"
+#include "pack.h"
 
 static char *gameResourceFile = "xsystem35.gr";
 static void    sys35_usage(bool verbose);
 static void    sys35_init();
 static void    sys35_ParseOption(int *argc, char **argv);
+
+/* overlay packs (-packdir, -lang; profile keys pack_dir, language) */
+static const char *pack_dir = "pack";
+static const char *pack_lang = "ja";
+static int test_lookup_no = -1, test_lookup_scale = 1;
 static void    check_profile();
 
 static const char *render_driver = NULL;
@@ -143,9 +149,12 @@ static void sys35_usage(bool verbose) {
 	puts(" -integerscale           : use integer scaling when resizing");
 	puts(" -hdscale K              : render internally at K times (1-4) the 640x480 resolution");
 	puts(" -hddir dir              : directory of HD CGs (CGnnnn.webp/.qnt), default 'hd'");
+	puts(" -packdir dir             : directory of overlay packs (*.xpk), default 'pack'");
+	puts(" -lang tag                : active language layer (e.g. ko), default 'ja' (none)");
 	puts(" -noimagecursor          : disable image cursor");
 	puts(" -version                : show version");
 	puts(" -test-screenshot ms:path : (test) save a BMP screenshot at ms after start");
+	puts(" -test-pack-lookup no:scale : (test) print the CG pack hit (0-based no) and exit");
 	puts(" -test-notext             : (test) do not draw any string");
 	puts(" -test-shot-on-wait n:path : (test) save a BMP screenshot at the n-th input wait");
 	puts(" -test-exit-on-wait n      : (test) exit at the n-th input wait");
@@ -308,6 +317,23 @@ static void sys35_ParseOption(int *argc, char **argv) {
 				sys35_usage(false);
 			}
 			hd_set_dir(argv[++i]);
+		} else if (0 == strcmp(argv[i], "-packdir")) {
+			if (i == *argc - 1) {
+				fprintf(stderr, "xsystem35: -packdir requires a directory name\n\n");
+				sys35_usage(false);
+			}
+			pack_dir = argv[++i];
+		} else if (0 == strcmp(argv[i], "-lang")) {
+			if (i == *argc - 1) {
+				fprintf(stderr, "xsystem35: -lang requires a language tag\n\n");
+				sys35_usage(false);
+			}
+			pack_lang = argv[++i];
+		} else if (0 == strcmp(argv[i], "-test-pack-lookup")) {
+			if (i == *argc - 1 || sscanf(argv[++i], "%d:%d", &test_lookup_no, &test_lookup_scale) != 2) {
+				fprintf(stderr, "xsystem35: -test-pack-lookup requires no:scale\n\n");
+				sys35_usage(false);
+			}
 		} else if (0 == strcmp(argv[i], "-mute_on_unfocus")) {
 			volume_set_mute_on_unfocus(true);
 		} else if (0 == strcmp(argv[i], "-game")) {
@@ -402,6 +428,14 @@ static void check_profile() {
 	param = get_profile("hd_dir");
 	if (param)
 		hd_set_dir(param);
+
+	/* overlay packs */
+	param = get_profile("pack_dir");
+	if (param)
+		pack_dir = param;
+	param = get_profile("language");
+	if (param)
+		pack_lang = param;
 
 	/* mute audio while the window is unfocused */
 	bool mute_on_unfocus;
@@ -503,6 +537,13 @@ int main(int argc, char **argv) {
 	load_profile();
 	check_profile();
 	sys35_ParseOption(&argc, argv);
+
+	/* Open the overlay packs before anything reads a resource. */
+	pack_init(pack_dir, pack_lang);
+	if (test_lookup_no >= 0) {
+		pack_test_print_lookup(test_lookup_no, test_lookup_scale);
+		exit(0);
+	}
 	
 	if (!initGameResource(&nact->files, gameResourceFile, savedir)) {
 #ifdef _WIN32

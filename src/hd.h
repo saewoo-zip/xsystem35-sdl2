@@ -20,6 +20,7 @@
 
 #include "ags.h"
 #include "cg.h"
+#include "pack.h"
 
 // Integer scale factor (1..HD_MAX_SCALE), decided once at startup.
 extern int hd_scale;
@@ -64,6 +65,18 @@ bool cgdata_scale_nearest(cgdata *cg, int k);
 // `hd_dir/CG<no+1>.webp|.qnt` if it exists and has the expected size, else the
 // original enlarged K times (nearest). `no` is the 0-based ALD index.
 cgdata *hd_load_cg(int no, cgdata *orig);
+
+// Same, but with allow_files == false the `hd_dir` files are not consulted
+// (used for a replacement original coming from a language pack).
+cgdata *hd_load_cg_ex(int no, cgdata *orig, bool allow_files);
+
+// Looks the CG up in the packs at scale K = hd_k(). If a pack holds it at that
+// scale (with meta), returns it decoded directly, without touching the original
+// (display offset and type from the entry meta). Otherwise returns NULL and sets
+// *replaced_original when a language pack provides a replacement for the
+// original, in which case the caller must pass `allow_files = false` to
+// hd_load_cg_ex().
+cgdata *hd_pack_cg(int no, bool *replaced_original);
 
 // Draws the outline of a rectangle (physical coordinates) whose line is
 // `hd_scale` pixels thick, growing inward. Used for 1-logical-pixel frames.

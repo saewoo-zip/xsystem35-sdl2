@@ -15,6 +15,7 @@ add_library(src_lib STATIC
   hd.c
   hankaku.c
   mmap.c
+  pack.c
   msgqueue.c
   pms.c
   profile.c
@@ -212,6 +213,7 @@ else()  # non-emscripten, non-android
     gameresource_test.c
     hankaku_test.c
     hd_test.c
+    pack_test.c
     qnt_test.c
     variable_test.c
     )

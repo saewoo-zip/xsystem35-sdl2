@@ -38,6 +38,7 @@
 #include "dri.h"
 #include "ald_manager.h"
 #include "hd.h"
+#include "pack.h"
 
 /**
  * バッファのデータがどのCG形式かを最初の数バイトをみてチェック
@@ -56,6 +57,16 @@ static CG_TYPE check_cgformat(uint8_t *data) {
 	return ALCG_UNKNOWN;
 }
 
+// Draws a decoded true-color CG into a new surface and frees the CG.
+static surface_t *sf_from_cgdata(cgdata *cg) {
+	surface_t *sf = cg->alpha
+		? sf_create_surface(cg->width, cg->height)
+		: sf_create_pixel(cg->width, cg->height);
+	gfx_drawImage24(cg, sf, 0, 0, 255);
+	cgdata_free(cg);
+	return sf;
+}
+
 /**
  * ファイル等から読み込んだCGデータをsurfaceに展開
  *
@@ -63,21 +74,22 @@ static CG_TYPE check_cgformat(uint8_t *data) {
  * @return CG が展開された surface
  *         未知の形式のときは NULL が返る
  */
-static surface_t *sf_getcg(int no, void *b, size_t size) {
+// replaced: a language pack replaces the original, so no HD file may cover it.
+static surface_t *sf_getcg(int no, void *b, size_t size, bool replaced) {
 	surface_t *sf;
 	cgdata *cg;
 
 	switch(check_cgformat(b)) {
 	case ALCG_PMS8:
 		// Load as an alpha map
-		cg = hd_load_cg(no, pms256_extract(b));
+		cg = hd_load_cg_ex(no, pms256_extract(b), !replaced);
 		cg->alpha = cg->pic;
 		cg->pic = NULL;
 		sf = sf_create_alpha(cg->width, cg->height);
 		gfx_drawImageAlphaMap(cg, sf, 0, 0);
 		break;
 	case ALCG_PMS16:
-		cg = hd_load_cg(no, pms64k_extract(b));
+		cg = hd_load_cg_ex(no, pms64k_extract(b), !replaced);
 		sf = cg->alpha
 			? sf_create_surface(cg->width, cg->height)
 			: sf_create_pixel(cg->width, cg->height);
@@ -87,7 +99,8 @@ static surface_t *sf_getcg(int no, void *b, size_t size) {
 			gfx_drawImage16(cg, sf, 0, 0, 255, false);
 		break;
 	case ALCG_QNT:
-		cg = hd_load_cg(no, qnt_extract(b));
+		pack_count_orig_decode();
+		cg = hd_load_cg_ex(no, qnt_extract(b), !replaced);
 		sf = cg->alpha
 			? sf_create_surface(cg->width, cg->height)
 			: sf_create_pixel(cg->width, cg->height);
@@ -112,11 +125,17 @@ surface_t *sf_loadcg_no(int no) {
 	dridata *dfile;
 	surface_t *sf;
 	
+	// HD: a pack may hold the CG at the physical scale.
+	bool replaced;
+	cgdata *hd = hd_pack_cg(no, &replaced);
+	if (hd)
+		return sf_from_cgdata(hd);
+
 	if (NULL == (dfile = ald_getdata(DRIFILE_CG, no))) {
 		return NULL;
 	}
 	
-	sf = sf_getcg(no, dfile->data, dfile->size);
+	sf = sf_getcg(no, dfile->data, dfile->size, replaced);
 	
 	ald_freedata(dfile);
 

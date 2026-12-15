@@ -22,6 +22,8 @@
 
 #include "system.h"
 #include "webp.h"
+#include "cg.h"
+#include "ags.h"
 #include "dri.h"
 #include "ald_manager.h"
 #include "LittleEndian.h"
@@ -106,4 +108,85 @@ SDL_Surface *webp_extract(uint8_t *data, size_t size) {
 	}
 	SDL_DestroySurface(base);
 	return sf;
+}
+
+// Converts a decoded WebP surface (ARGB8888 or XRGB8888) to a 24-bit cgdata.
+static cgdata *cgdata_from_surface(SDL_Surface *sf) {
+	cgdata *cg = calloc(1, sizeof(cgdata));
+	cg->type = ALCG_QNT;
+	cg->width = sf->w;
+	cg->height = sf->h;
+	cg->depth = 24;
+	cg->pic = malloc((size_t)sf->w * sf->h * 3);
+
+	SDL_Surface *dst = sdl_CreateSurfaceFrom(sf->w, sf->h, SDL_PIXELFORMAT_RGB24, cg->pic, sf->w * 3);
+	SDL_SetSurfaceBlendMode(sf, SDL_BLENDMODE_NONE);
+	SDL_BlitSurface(sf, NULL, dst, NULL);
+	SDL_DestroySurface(dst);
+
+	if (SDL_ISPIXELFORMAT_ALPHA(sdl_SurfaceFormat(sf))) {
+		cg->alpha = malloc((size_t)sf->w * sf->h);
+		for (int y = 0; y < sf->h; y++) {
+			uint8_t *sp = ALPHA_AT(sf, 0, y);
+			uint8_t *dp = cg->alpha + (size_t)y * sf->w;
+			for (int x = 0; x < sf->w; x++, sp += 4)
+				dp[x] = *sp;
+		}
+	}
+	return cg;
+}
+
+cgdata *cgdata_from_webp(uint8_t *data, size_t size) {
+	WebPBitstreamFeatures features;
+	if (WebPGetFeatures(data, size, &features) != VP8_STATUS_OK)
+		return NULL;
+
+	// A WebP with an OVER trailer is a mask over a base CG: use the generic path.
+	if (get_base_cg(data, size)) {
+		SDL_Surface *sf = webp_extract(data, size);
+		if (!sf)
+			return NULL;
+		cgdata *cg = cgdata_from_surface(sf);
+		SDL_DestroySurface(sf);
+		return cg;
+	}
+
+	int w = features.width, h = features.height;
+	size_t npix = (size_t)w * h;
+	cgdata *cg = calloc(1, sizeof(cgdata));
+	if (!cg)
+		return NULL;
+	cg->type = ALCG_QNT;
+	cg->width = w;
+	cg->height = h;
+	cg->depth = 24;
+	cg->pic = malloc(npix * 3);
+	if (!cg->pic)
+		goto fail;
+	if (!features.has_alpha) {
+		if (!WebPDecodeRGBInto(data, size, cg->pic, npix * 3, w * 3))
+			goto fail;
+		return cg;
+	}
+	cg->alpha = malloc(npix);
+	uint8_t *rgba = malloc(npix * 4);
+	if (!cg->alpha || !rgba) {
+		free(rgba);
+		goto fail;
+	}
+	if (!WebPDecodeRGBAInto(data, size, rgba, npix * 4, w * 4)) {
+		free(rgba);
+		goto fail;
+	}
+	for (size_t i = 0; i < npix; i++) {
+		cg->pic[i * 3 + 0] = rgba[i * 4 + 0];
+		cg->pic[i * 3 + 1] = rgba[i * 4 + 1];
+		cg->pic[i * 3 + 2] = rgba[i * 4 + 2];
+		cg->alpha[i] = rgba[i * 4 + 3];
+	}
+	free(rgba);
+	return cg;
+fail:
+	cgdata_free(cg);
+	return NULL;
 }

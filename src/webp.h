@@ -22,10 +22,15 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "cg.h"
 
 struct SDL_Surface;
 
 bool webp_checkfmt(uint8_t *data);
 struct SDL_Surface *webp_extract(uint8_t *data, size_t size);
+
+// Decodes a WebP straight into a 24-bit cgdata (with an alpha plane if the
+// image has one). Returns NULL on failure.
+cgdata *cgdata_from_webp(uint8_t *data, size_t size);
 
 #endif // __WEBP_H__

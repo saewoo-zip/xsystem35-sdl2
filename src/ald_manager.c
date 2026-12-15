@@ -26,6 +26,7 @@
 #include "dri.h"
 #include "cache.h"
 #include "ald_manager.h"
+#include "pack.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -62,16 +63,20 @@ static bool ald_is_pinned(const void *data) {
 }
 
 bool ald_is_linked(DRIFILETYPE type, int no) {
-	if (type >= DRIFILETYPEMAX || !dri[type])
-		return false;
-	return dri_is_linked(dri[type], no);
+	if (type < DRIFILETYPEMAX && dri[type] && dri_is_linked(dri[type], no))
+		return true;
+	return pack_has(type, no);
 }
 
 bool ald_exists(DRIFILETYPE type, int no) {
-	if (type >= DRIFILETYPEMAX || !dri[type])
-		return false;
-	return dri_exists(dri[type], no);
+	if (type < DRIFILETYPEMAX && dri[type] && dri_exists(dri[type], no))
+		return true;
+	return pack_has(type, no);
 }
+
+// Archive object of data that comes from a pack (the payload lives in the
+// pack's mapping, so ald_freedata only frees the dridata struct).
+static drifiles pack_drifiles = { .mmapped = true };
 
 /*
  * load dri data
@@ -89,6 +94,18 @@ dridata *ald_getdata(DRIFILETYPE type, int no) {
 	/* check wrong type */
 	if (type >= DRIFILETYPEMAX) return NULL;
 	
+	/* overlay packs take precedence over the archives */
+	pack_hit hit;
+	if (pack_lookup(type, no, 1, &hit)) {
+		if ((ddata = calloc(1, sizeof(dridata))) == NULL) return NULL;
+		ddata->size = (int)hit.size;
+		ddata->data_raw = ddata->data = (char *)hit.data;
+		ddata->name = NULL;
+		ddata->refcnt = 1;
+		ddata->a = &pack_drifiles;
+		return ddata;
+	}
+
 	/* check uninitilized data */
 	if (dri[type] == NULL) return NULL;
 	
@@ -144,9 +161,9 @@ void ald_init(int type, const char **file, int cnt, bool use_mmap) {
 }
 
 int ald_get_maxno(DRIFILETYPE type) {
-	if (type >= DRIFILETYPEMAX || !dri[type])
-		return 0;
-	return dri[type]->maxno;
+	int maxno = (type < DRIFILETYPEMAX && dri[type]) ? dri[type]->maxno : 0;
+	int pmax = pack_maxno(type);
+	return pmax > maxno ? pmax : maxno;
 }
 
 CacheStats ald_get_cache_stats(void) {

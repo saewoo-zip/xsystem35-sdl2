@@ -20,6 +20,8 @@
 #include "cg.h"
 #include "qnt.h"
 #include "hd.h"
+#include "pack.h"
+#include "ald_manager.h"
 #ifdef HAVE_WEBP
 #include "webp.h"
 #endif
@@ -43,38 +45,6 @@ static uint8_t *read_whole_file(const char *path, size_t *size_out) {
 	SDL_CloseIO(io);
 	return buf;
 }
-
-#ifdef HAVE_WEBP
-// Converts a decoded WebP (ARGB8888 or XRGB8888) to a 24-bit cgdata.
-static cgdata *cgdata_from_webp(uint8_t *data, size_t size) {
-	SDL_Surface *sf = webp_extract(data, size);
-	if (!sf)
-		return NULL;
-	cgdata *cg = calloc(1, sizeof(cgdata));
-	cg->type = ALCG_QNT;
-	cg->width = sf->w;
-	cg->height = sf->h;
-	cg->depth = 24;
-	cg->pic = malloc((size_t)sf->w * sf->h * 3);
-
-	SDL_Surface *dst = sdl_CreateSurfaceFrom(sf->w, sf->h, SDL_PIXELFORMAT_RGB24, cg->pic, sf->w * 3);
-	SDL_SetSurfaceBlendMode(sf, SDL_BLENDMODE_NONE);
-	SDL_BlitSurface(sf, NULL, dst, NULL);
-	SDL_DestroySurface(dst);
-
-	if (SDL_ISPIXELFORMAT_ALPHA(sdl_SurfaceFormat(sf))) {
-		cg->alpha = malloc((size_t)sf->w * sf->h);
-		for (int y = 0; y < sf->h; y++) {
-			uint8_t *sp = ALPHA_AT(sf, 0, y);
-			uint8_t *dp = cg->alpha + (size_t)y * sf->w;
-			for (int x = 0; x < sf->w; x++, sp += 4)
-				dp[x] = *sp;
-		}
-	}
-	SDL_DestroySurface(sf);
-	return cg;
-}
-#endif
 
 // Loads an HD replacement of CG `no` (0-based), or NULL if there is none or
 // it does not fit `orig`.
@@ -125,14 +95,14 @@ static cgdata *load_hd_file(int no, const cgdata *orig, int k) {
 // Converts a freshly decoded CG (which is consumed) to physical resolution:
 // the HD file if there is one, otherwise the original enlarged K times with
 // nearest-neighbor sampling.
-cgdata *hd_load_cg(int no, cgdata *orig) {
+cgdata *hd_load_cg_ex(int no, cgdata *orig, bool allow_files) {
 	int k = hd_k();
 	if (k == 1 || !orig)
 		return orig;
 
 	// Only true-color CGs can be replaced; 8-bit ones are palette images or
 	// alpha maps whose semantics a color image could not keep.
-	if (orig->depth > 8) {
+	if (allow_files && orig->depth > 8) {
 		cgdata *hd = load_hd_file(no, orig, k);
 		if (hd) {
 			cgdata_free(orig);
@@ -144,10 +114,62 @@ cgdata *hd_load_cg(int no, cgdata *orig) {
 	return orig;
 }
 
+cgdata *hd_load_cg(int no, cgdata *orig) {
+	return hd_load_cg_ex(no, orig, true);
+}
+
+// Decodes the payload of a pack hit of scale k directly (the original CG is
+// not decoded). Returns NULL, after a warning, if it cannot be used.
+static cgdata *hd_load_cg_from_pack(int no, const pack_hit *hit, int k) {
+	cgdata *cg = NULL;
+	uint8_t *data = (uint8_t *)hit->data;
+	if (hit->size >= 12 && qnt_checkfmt(data)) {
+		cg = qnt_extract(data);
+	}
+#ifdef HAVE_WEBP
+	else if (hit->size >= 12 && webp_checkfmt(data)) {
+		cg = cgdata_from_webp(data, hit->size);
+	}
+#endif
+	if (!cg) {
+		WARNING("HD: CG %d: cannot decode the entry of %s; falling back", no + 1, hit->pack_name);
+		return NULL;
+	}
+	if (cg->width != hit->w * k || cg->height != hit->h * k) {
+		WARNING("HD: CG %d: %s is %dx%d, expected %dx%d (x%d); falling back", no + 1, hit->pack_name,
+			cg->width, cg->height, hit->w * k, hit->h * k, k);
+		cgdata_free(cg);
+		return NULL;
+	}
+	cg->type = hit->cgtype;
+	cg->x = hit->x * k;
+	cg->y = hit->y * k;
+	return cg;
+}
+
 void hd_drawRectangle(int x, int y, int w, int h, int col) {
 	for (int i = 0; i < hd_k() && w > 0 && h > 0; i++) {
 		ags_drawRectangle(x + i, y + i, w, h, col);
 		w -= 2;
 		h -= 2;
 	}
+}
+
+cgdata *hd_pack_cg(int no, bool *replaced_original) {
+	*replaced_original = false;
+	int k = hd_k();
+	pack_hit hit;
+	if (k == 1 || !pack_lookup(DRIFILE_CG, no, k, &hit))
+		return NULL;
+	if (hit.scale == k && hit.meta_valid && hit.depth > 8) {
+		cgdata *cg = hd_load_cg_from_pack(no, &hit, k);
+		if (cg) {
+			pack_count_hd_direct();
+			return cg;
+		}
+	}
+	// A language pack that has this CG replaces the Japanese lettering: the
+	// -hddir file and the common packs must not cover it.
+	*replaced_original = hit.from_lang;
+	return NULL;
 }

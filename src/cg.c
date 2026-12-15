@@ -46,6 +46,7 @@
 #include "filecheck.h"
 #include "cache.h"
 #include "hd.h"
+#include "pack.h"
 
 static int *censor_list;  // sorted list of cg numbers
 static int censor_list_size;
@@ -253,6 +254,14 @@ static void display_cg(cgdata *cg, int x, int y, int sprite_color, bool alpha_bl
 	ags_updateArea(x, y, cg->width, cg->height);
 }
 
+/* Inserts a freshly decoded CG into the cache and pins it for the caller. */
+static cgdata *cache_cg(int no, cgdata *cg) {
+	size_t size = (size_t)cg->width * cg->height * (cg->depth / 8);
+	cg->refcnt = 1;
+	cg->cached = cache_insert(cg_cache, &no, cg, size) == CACHE_INSERT_OK;
+	return cg;
+}
+
 /*
  * Load cg data from file or cache
  *  no: file no ( >= 0)
@@ -268,6 +277,14 @@ static cgdata *loader(int no) {
 		return cg;
 	}
 	
+	/* HD: a pack may hold the CG at the physical scale, or a replacement original */
+	bool replaced_original;
+	if ((cg = hd_pack_cg(no, &replaced_original)) != NULL) {
+		if (cg_loadCountVar != NULL)
+			(*(cg_loadCountVar + no + 1))++;
+		return cache_cg(no, cg);
+	}
+
 	/* read from file */
 	if (NULL == (dfile = ald_getdata(DRIFILE_CG, no))) return NULL;
 	
@@ -299,20 +316,23 @@ static cgdata *loader(int no) {
 	case ALCG_JPEG:
 		cg = jpeg_extract(dfile->data, dfile->size);
 		break;
+#ifdef HAVE_WEBP
+	case ALCG_WEBP:
+		cg = cgdata_from_webp(dfile->data, dfile->size);
+		break;
+#endif
 	default:
 		break;
 	}
 
 	if (cg) {
+		pack_count_orig_decode();
 		if (is_censored_cg(no)) {
 			cg_mosaic(cg);
 		}
 		/* HD: convert to physical resolution (HD file or nearest) */
-		cg = hd_load_cg(no, cg);
-		/* insert to cache */
-		size_t size = (size_t)cg->width * cg->height * (cg->depth / 8);
-		cg->refcnt = 1;
-		cg->cached = cache_insert(cg_cache, &no, cg, size) == CACHE_INSERT_OK;
+		cg = hd_load_cg_ex(no, cg, !replaced_original);
+		cg = cache_cg(no, cg);
 	}
 	
 	/* ok to free */
