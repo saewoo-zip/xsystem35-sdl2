@@ -260,7 +260,7 @@ static void set_state_label(UINT id, bool on) {
 		return;
 	bool korean = p[1] >= 0x80;  // anything non-ASCII right after '['
 	if (korean)
-		wcscpy(p, on ? L"[\uCF10]" : L"[\uB054]");
+		wcscpy(p, on ? L"[\uCF2C]" : L"[\uB054]");
 	else
 		wcscpy(p, on ? L"[on]" : L"[off]");
 	menuitem.cch = (UINT)wcslen(buf);
