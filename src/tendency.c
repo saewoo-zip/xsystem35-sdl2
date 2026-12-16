@@ -18,6 +18,8 @@
 #define LABEL_SIZE 64
 
 static int count;
+static int day_var = -1;
+static int day_max = 30;
 static int threshold = 100;
 static int vars[TENDENCY_MAX];
 static char labels[TENDENCY_MAX][LABEL_SIZE];
@@ -95,9 +97,11 @@ int tendency_configure(const char *vars_str, const char *labels_str, const char 
 void tendency_init(void) {
 	tendency_configure(get_profile("tendency_vars"), get_profile("tendency_labels"),
 	                   get_profile("tendency_threshold"));
+	tendency_day_configure(get_profile("gameday_var"), get_profile("gameday_max"));
 }
 
 bool tendency_available(void) { return count > 0; }
+bool tendency_dialog_available(void) { return count > 0 || day_var >= 0; }
 int tendency_count(void) { return count; }
 int tendency_threshold(void) { return threshold; }
 
@@ -119,21 +123,11 @@ bool tendency_initialised(int i) {
 	return tendency_get(i) != 0;
 }
 
-bool tendency_set(int i, int value) {
+bool tendency_set_route(int i, bool dominant) {
 	if (i < 0 || i >= count || !tendency_initialised(i))
 		return false;
-	if (value < TENDENCY_MIN_VALUE)
-		value = TENDENCY_MIN_VALUE;
-	if (value > TENDENCY_MAX_VALUE)
-		value = TENDENCY_MAX_VALUE;
-	sysVar[vars[i]] = (vmvar_t)value;
+	sysVar[vars[i]] = (vmvar_t)(threshold + (dominant ? -TENDENCY_ROUTE_MARGIN : TENDENCY_ROUTE_MARGIN));
 	return true;
-}
-
-bool tendency_adjust(int i, int delta) {
-	if (i < 0 || i >= count)
-		return false;
-	return tendency_set(i, tendency_get(i) + delta);
 }
 
 bool tendency_is_dominant(int value) {
@@ -157,13 +151,82 @@ const char *tendency_route_text(int value, enum tendency_lang lang) {
 void tendency_note_text(enum tendency_lang lang, char *buf, size_t size) {
 	switch (lang) {
 	case TENDENCY_LANG_JA:
-		snprintf(buf, size, "%d以下 = 主導、%d超 = 逆襲。場面の選択肢ごとに±1。", threshold, threshold);
+		snprintf(buf, size, "%s", "主導 = 壱哉が主導して購入成功、逆襲 = 相手が反撃して去る。最終夜イベントにのみ影響。");
 		break;
 	case TENDENCY_LANG_EN:
-		snprintf(buf, size, "%d or less = dominant, over %d = turns the tables. Each scene choice moves it by 1.", threshold, threshold);
+		snprintf(buf, size, "%s", "Dominant = Ichiya takes the lead and the purchase succeeds; turns the tables = the other person fights back and leaves. Affects only the final night event.");
 		break;
 	default:
-		snprintf(buf, size, "%d 이하 = 주도, %d 초과 = 역습. 장면 선택지마다 ±1.", threshold, threshold);
+		snprintf(buf, size, "%s", "주도 = 이치야가 주도해 구입 성공, 역습 = 상대가 반격해 떠남. 최종 밤 이벤트에만 영향.");
+		break;
+	}
+}
+
+void tendency_status_text(int value, enum tendency_lang lang, char *buf, size_t size) {
+	if (value == 0)
+		snprintf(buf, size, "%s", tendency_route_text(0, lang));
+	else
+		snprintf(buf, size, "%s \xC2\xB7 %d", tendency_route_text(value, lang), value);
+}
+
+int tendency_day_configure(const char *var, const char *max) {
+	day_var = -1;
+	day_max = 30;
+	if (!var || !*var)
+		return 0;
+	char *end;
+	long v = strtol(var, &end, 10);
+	if (*end || v < 0 || v >= SYSVAR_COUNT)
+		return 0;
+	if (max && *max) {
+		long m = strtol(max, &end, 10);
+		if (!*end && m >= 1 && m < 1000)
+			day_max = (int)m;
+	}
+	day_var = (int)v;
+	return 1;
+}
+
+bool tendency_day_available(void) { return day_var >= 0; }
+int tendency_day_max(void) { return day_max; }
+
+int tendency_day_get(void) {
+	return day_var >= 0 ? sysVar[day_var] : 0;
+}
+
+bool tendency_day_set(int day) {
+	if (day_var < 0 || sysVar[day_var] == 0)
+		return false;
+	if (day < 1)
+		day = 1;
+	if (day > day_max)
+		day = day_max;
+	sysVar[day_var] = (vmvar_t)day;
+	return true;
+}
+
+bool tendency_day_adjust(int delta) {
+	return tendency_day_set(tendency_day_get() + delta);
+}
+
+void tendency_day_text(enum tendency_lang lang, char *buf, size_t size) {
+	int d = tendency_day_get();
+	if (d == 0) {
+		snprintf(buf, size, "%s", tendency_route_text(0, lang));
+		return;
+	}
+	int left = day_max - d;
+	if (left < 0)
+		left = 0;
+	switch (lang) {
+	case TENDENCY_LANG_JA:
+		snprintf(buf, size, "%d日目（残り%d日）", d, left);
+		break;
+	case TENDENCY_LANG_EN:
+		snprintf(buf, size, "Day %d (%d left)", d, left);
+		break;
+	default:
+		snprintf(buf, size, "%d일째 (남은 %d일)", d, left);
 		break;
 	}
 }

@@ -1,5 +1,5 @@
 /*
- * tendency_dialog.c  Win32 dialog for the hidden "tendency" variables
+ * tendency_dialog.c  Win32 dialog for the hidden game values (route tendencies, day)
  *
  * Modal like the number-input dialog: the game does not advance while it is open.
  * Language follows the resource language the menu/dialog were loaded in
@@ -27,17 +27,25 @@ static void set_text_utf8(HWND hDlg, int id, const char *utf8) {
 	SetDlgItemTextW(hDlg, id, w);
 }
 
+static void show(HWND hDlg, int id, bool visible) {
+	ShowWindow(GetDlgItem(hDlg, id), visible ? SW_SHOW : SW_HIDE);
+}
+
 static void refresh(HWND hDlg) {
+	char buf[128];
 	for (int i = 0; i < tendency_count(); i++) {
 		int v = tendency_get(i);
-		bool ok = v != 0;
-		if (ok)
-			SetDlgItemInt(hDlg, IDC_TEND_VALUE + i, v, FALSE);
-		else
-			set_text_utf8(hDlg, IDC_TEND_VALUE + i, tendency_route_text(0, dlg_lang));
-		set_text_utf8(hDlg, IDC_TEND_STATUS + i, ok ? tendency_route_text(v, dlg_lang) : "");
-		EnableWindow(GetDlgItem(hDlg, IDC_TEND_MINUS + i), ok && v > TENDENCY_MIN_VALUE);
-		EnableWindow(GetDlgItem(hDlg, IDC_TEND_PLUS + i), ok && v < TENDENCY_MAX_VALUE);
+		tendency_status_text(v, dlg_lang, buf, sizeof(buf));
+		set_text_utf8(hDlg, IDC_TEND_STATUS + i, buf);
+		EnableWindow(GetDlgItem(hDlg, IDC_TEND_DOM + i), v != 0);
+		EnableWindow(GetDlgItem(hDlg, IDC_TEND_REV + i), v != 0);
+	}
+	if (tendency_day_available()) {
+		int d = tendency_day_get();
+		tendency_day_text(dlg_lang, buf, sizeof(buf));
+		set_text_utf8(hDlg, IDC_DAY_VALUE, buf);
+		EnableWindow(GetDlgItem(hDlg, IDC_DAY_MINUS), d > 1);
+		EnableWindow(GetDlgItem(hDlg, IDC_DAY_PLUS), d != 0 && d < tendency_day_max());
 	}
 }
 
@@ -52,14 +60,21 @@ static INT_PTR CALLBACK tendency_dialog_proc(HWND hDlg, UINT msg, WPARAM wParam,
 		char note[256];
 		tendency_note_text(dlg_lang, note, sizeof(note));
 		set_text_utf8(hDlg, IDC_TEND_NOTE, note);
+		show(hDlg, IDC_TEND_NOTE, tendency_count() > 0);
 		for (int i = 0; i < TENDENCY_MAX; i++) {
 			bool used = i < tendency_count();
 			if (used)
 				set_text_utf8(hDlg, IDC_TEND_LABEL + i, tendency_label(i));
-			int ids[] = { IDC_TEND_LABEL, IDC_TEND_VALUE, IDC_TEND_MINUS, IDC_TEND_PLUS, IDC_TEND_STATUS };
-			for (int k = 0; k < 5; k++)
-				ShowWindow(GetDlgItem(hDlg, ids[k] + i), used ? SW_SHOW : SW_HIDE);
+			show(hDlg, IDC_TEND_LABEL + i, used);
+			show(hDlg, IDC_TEND_STATUS + i, used);
+			show(hDlg, IDC_TEND_DOM + i, used);
+			show(hDlg, IDC_TEND_REV + i, used);
 		}
+		bool day = tendency_day_available();
+		show(hDlg, IDC_DAY_LABEL, day);
+		show(hDlg, IDC_DAY_VALUE, day);
+		show(hDlg, IDC_DAY_MINUS, day);
+		show(hDlg, IDC_DAY_PLUS, day);
 		refresh(hDlg);
 		return TRUE;
 	}
@@ -74,18 +89,19 @@ static INT_PTR CALLBACK tendency_dialog_proc(HWND hDlg, UINT msg, WPARAM wParam,
 			EndDialog(hDlg, id);
 			return TRUE;
 		}
-		int step = (GetKeyState(VK_SHIFT) & 0x8000) ? 10 : 1;
-		if (id >= IDC_TEND_MINUS && id < IDC_TEND_MINUS + TENDENCY_MAX) {
-			tendency_adjust(id - IDC_TEND_MINUS, -step);
-			refresh(hDlg);
-			return TRUE;
-		}
-		if (id >= IDC_TEND_PLUS && id < IDC_TEND_PLUS + TENDENCY_MAX) {
-			tendency_adjust(id - IDC_TEND_PLUS, step);
-			refresh(hDlg);
-			return TRUE;
-		}
-		break;
+		int step = (GetKeyState(VK_SHIFT) & 0x8000) ? 5 : 1;
+		if (id >= IDC_TEND_DOM && id < IDC_TEND_DOM + TENDENCY_MAX)
+			tendency_set_route(id - IDC_TEND_DOM, true);
+		else if (id >= IDC_TEND_REV && id < IDC_TEND_REV + TENDENCY_MAX)
+			tendency_set_route(id - IDC_TEND_REV, false);
+		else if (id == IDC_DAY_MINUS)
+			tendency_day_adjust(-step);
+		else if (id == IDC_DAY_PLUS)
+			tendency_day_adjust(step);
+		else
+			break;
+		refresh(hDlg);
+		return TRUE;
 	}
 	}
 	return FALSE;

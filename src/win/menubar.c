@@ -161,7 +161,7 @@ void menu_init(void) {
 	// Let SDL recalc the window size, taking menu height into account.
 	gfx_fitWindowToView();
 	CheckMenuItem(hmenu, ID_OPTION_MOUSE_MOVE, MF_BYCOMMAND | MFS_CHECKED);
-	if (!tendency_available())
+	if (!tendency_dialog_available())
 		DeleteMenu(hmenu, ID_OPTION_TENDENCY, MF_BYCOMMAND);
 	if (!autoplay_available())
 		DeleteMenu(hmenu, ID_AUTOPLAY, MF_BYCOMMAND);
@@ -213,7 +213,7 @@ void win_menu_onCommand(uintptr_t wparam) {
 			texthook_set_mode(checked ? TEXTHOOK_COPY : TEXTHOOK_NONE);
 		break;
 	case ID_OPTION_TENDENCY:
-		if (tendency_available())
+		if (tendency_dialog_available())
 			tendency_dialog_open();
 		break;
 	case ID_OPTION_SOUND:

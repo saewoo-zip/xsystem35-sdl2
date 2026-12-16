@@ -12,19 +12,23 @@ CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "xsystem35.exe.manifest"
 MTLc3m.ttf  FONTS  DISCARDABLE  "../../fonts/MTLc3m.ttf"
 mincho.ttf  FONTS  DISCARDABLE  "../../fonts/mincho.ttf"
 
-// Body of the tendency dialog (rows 0..3 for IDC_TEND_*), shared by all languages.
-#define TENDENCY_ROW(n, y) \
+// Body of the game-values dialog (4 tendency rows, a day row, a note), shared by all languages.
+#define TENDENCY_ROW(n, y, dom, rev) \
     LTEXT           "",IDC_TEND_LABEL + n,8,y + 2,50,10 \
-    RTEXT           "",IDC_TEND_VALUE + n,60,y + 2,24,10 \
-    PUSHBUTTON      "-",IDC_TEND_MINUS + n,90,y,14,14 \
-    PUSHBUTTON      "+",IDC_TEND_PLUS + n,106,y,14,14 \
-    LTEXT           "",IDC_TEND_STATUS + n,128,y + 2,126,10
-#define TENDENCY_BODY \
-    TENDENCY_ROW(0, 10) \
-    TENDENCY_ROW(1, 28) \
-    TENDENCY_ROW(2, 46) \
-    TENDENCY_ROW(3, 64) \
-    LTEXT           "",IDC_TEND_NOTE,8,86,246,20
+    LTEXT           "",IDC_TEND_STATUS + n,62,y + 2,132,10 \
+    PUSHBUTTON      dom,IDC_TEND_DOM + n,198,y,46,14 \
+    PUSHBUTTON      rev,IDC_TEND_REV + n,248,y,46,14
+#define TENDENCY_BODY(dom, rev, day, close) \
+    TENDENCY_ROW(0, 10, dom, rev) \
+    TENDENCY_ROW(1, 28, dom, rev) \
+    TENDENCY_ROW(2, 46, dom, rev) \
+    TENDENCY_ROW(3, 64, dom, rev) \
+    LTEXT           day,IDC_DAY_LABEL,8,92,50,10 \
+    LTEXT           "",IDC_DAY_VALUE,62,92,132,10 \
+    PUSHBUTTON      "-",IDC_DAY_MINUS,198,90,22,14 \
+    PUSHBUTTON      "+",IDC_DAY_PLUS,222,90,22,14 \
+    LTEXT           "",IDC_TEND_NOTE,8,112,286,24 \
+    DEFPUSHBUTTON   close,IDOK,127,140,50,14
 
 
 ////////////////////////////////////////////////////////////////////////
@@ -50,7 +54,7 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "Auto Copy Text to Clipboard", ID_OPTION_AUTO_COPY
         MENUITEM SEPARATOR
         MENUITEM "Sound Settings",              ID_OPTION_SOUND
-        MENUITEM "Tendency...",                 ID_OPTION_TENDENCY
+        MENUITEM "Game values...",                 ID_OPTION_TENDENCY
     }
     MENUITEM "MsgSkip[off]",                    ID_MSGSKIP
     MENUITEM "Auto[off]",                       ID_AUTOPLAY
@@ -88,13 +92,12 @@ FONT 9, "MS Shell Dlg"
 }
 
 
-IDD_TENDENCY DIALOGEX 0, 0, 262, 130
+IDD_TENDENCY DIALOGEX 0, 0, 302, 160
 STYLE DS_MODALFRAME | DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Tendency"
+CAPTION "Game values"
 FONT 9, "Segoe UI", 400, 0, 1
 {
-    TENDENCY_BODY
-    DEFPUSHBUTTON   "Close",IDOK,111,110,40,14
+    TENDENCY_BODY("Dominant", "Turn tables", "Day", "Close")
 }
 ////////////////////////////////////////////////////////////////////////
 LANGUAGE LANG_JAPANESE, SUBLANG_DEFAULT
@@ -119,7 +122,7 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "テキストを自動コピー",          ID_OPTION_AUTO_COPY
         MENUITEM SEPARATOR
         MENUITEM "サウンド設定",                  ID_OPTION_SOUND
-        MENUITEM "受攻値...",                     ID_OPTION_TENDENCY
+        MENUITEM "ゲーム値...",                     ID_OPTION_TENDENCY
     }
     MENUITEM "文字送り[off]",                     ID_MSGSKIP
     MENUITEM "自動再生[off]",                     ID_AUTOPLAY
@@ -157,13 +160,12 @@ FONT 9, "ＭＳ Ｐゴシック"
 }
 
 
-IDD_TENDENCY DIALOGEX 0, 0, 262, 130
+IDD_TENDENCY DIALOGEX 0, 0, 302, 160
 STYLE DS_MODALFRAME | DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "受攻値"
+CAPTION "ゲーム値"
 FONT 9, "Yu Gothic UI", 400, 0, 128
 {
-    TENDENCY_BODY
-    DEFPUSHBUTTON   "閉じる",IDOK,111,110,40,14
+    TENDENCY_BODY("主導", "逆襲", "日付", "閉じる")
 }
 ////////////////////////////////////////////////////////////////////////
 LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
@@ -188,7 +190,7 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "텍스트 자동 복사",              ID_OPTION_AUTO_COPY
         MENUITEM SEPARATOR
         MENUITEM "소리 설정",                     ID_OPTION_SOUND
-        MENUITEM "성향 수치...",                  ID_OPTION_TENDENCY
+        MENUITEM "게임 수치...",                  ID_OPTION_TENDENCY
     }
     MENUITEM "메시지 넘기기[끔]",                 ID_MSGSKIP
     MENUITEM "자동 재생[끔]",                     ID_AUTOPLAY
@@ -196,13 +198,12 @@ IDR_MENU1 MENU DISCARDABLE
     MENUITEM "지난 대사",                       ID_BACKLOG
 }
 
-IDD_TENDENCY DIALOGEX 0, 0, 262, 130
+IDD_TENDENCY DIALOGEX 0, 0, 302, 160
 STYLE DS_MODALFRAME | DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "성향 수치"
+CAPTION "게임 수치"
 FONT 9, "Malgun Gothic", 400, 0, 129
 {
-    TENDENCY_BODY
-    DEFPUSHBUTTON   "닫기",IDOK,111,110,40,14
+    TENDENCY_BODY("주도", "역습", "날짜", "닫기")
 }
 
 STRINGTABLE

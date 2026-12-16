@@ -34,11 +34,14 @@
 
 #define IDD_TENDENCY           110
 #define IDC_TEND_LABEL         200  /* + row (0..3), likewise below */
-#define IDC_TEND_VALUE         210
-#define IDC_TEND_MINUS         220
-#define IDC_TEND_PLUS          230
+#define IDC_TEND_DOM           220
+#define IDC_TEND_REV           230
 #define IDC_TEND_STATUS        240
 #define IDC_TEND_NOTE          250
+#define IDC_DAY_LABEL          260
+#define IDC_DAY_VALUE          261
+#define IDC_DAY_MINUS          262
+#define IDC_DAY_PLUS           263
 
 #define ID_SCREENSHOT             40001
 #define ID_RESTART                40002
