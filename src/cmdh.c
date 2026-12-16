@@ -29,6 +29,7 @@
 #include "scenario.h"
 #include "utfsjis.h"
 #include "hankaku.h"
+#include "lang.h"
 
 void commandH() {
 	int fig = sl_getc();
@@ -46,8 +47,24 @@ void commandHH(void) {
 	int fig = sl_getc();
 	int num = getCaliValue();
 	char buf[256];
+	const char *s = format_number(num, fig, buf);
 
-	sys_addMsg(format_number(num, fig, buf));
+	// The original fonts have half-width spaces as wide as digits, so the
+	// games right-align numbers with this padding. A translation language uses
+	// proportional fonts: pad with FIGURE SPACE (U+2007, digit width) instead.
+	const char *lang = lang_current();
+	if (lang && strcmp(lang, "ja") && *s == ' ') {
+		char out[256 * 3];
+		char *d = out;
+		for (; *s == ' '; s++) {
+			memcpy(d, "\xe2\x80\x87", 3);
+			d += 3;
+		}
+		strcpy(d, s);
+		sys_addMsg(out);
+	} else {
+		sys_addMsg(s);
+	}
 
 	TRACE("HH %d,%d:",fig,num);
 }
