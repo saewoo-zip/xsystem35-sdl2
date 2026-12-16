@@ -42,6 +42,7 @@
 #include "input.h"
 #include "msgskip.h"
 #include "autoplay.h"
+#include "backlog_ui.h"
 #include "hacks.h"
 #include "volume.h"
 
@@ -413,6 +414,9 @@ void event_handle_event(SDL_Event *e) {
 			if (autoplay_available())
 				menu_setAutoState(true, autoplay_toggle());
 			break;
+		case SDLK_PAGEUP:
+			backlog_open();
+			break;
 		case SDLK_F4:
 			gfx_setFullscreen(!gfx_isFullscreen());
 			break;
@@ -433,6 +437,10 @@ void event_handle_event(SDL_Event *e) {
 	case SDL_EVENT_MOUSE_WHEEL:
 		{
 			int y = sdl_MouseWheelEventY(&e->wheel) * (e->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1);
+			if (y > 0 && backlog_available()) {
+				backlog_open();
+				break;
+			}
 			if (y > 0)
 				mouse_wheel_up += y;
 			else if (y < 0)

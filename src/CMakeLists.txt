@@ -6,6 +6,8 @@ add_library(src_lib STATIC
   alpha_plane.c
   autoplay.c
   audio_meta.c
+  backlog.c
+  backlog_view.c
   bmp.c
   cache.c
   cali.c
@@ -15,6 +17,7 @@ add_library(src_lib STATIC
   gameresource.c
   hd.c
   hankaku.c
+  microui/microui.c
   mmap.c
   pack.c
   texttable.c
@@ -46,6 +49,7 @@ target_link_libraries(xsystem35 PRIVATE src_lib)
 
 target_sources(xsystem35 PRIVATE
   ags.c
+  backlog_ui.c
   cdrom.bgm.c
   cg.c
   cmd2F.c
@@ -92,7 +96,6 @@ target_sources(xsystem35 PRIVATE
   jpeg.c
   menu.c
   message.c
-  microui/microui.c
   midi.c
   modal.c
   msgskip.c
@@ -213,6 +216,7 @@ else()  # non-emscripten, non-android
   add_executable(src_tests
     src_tests.c
     autoplay_test.c
+    backlog_test.c
     cache_test.c
     font_test.c
     gameresource_test.c

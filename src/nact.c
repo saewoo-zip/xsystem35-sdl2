@@ -43,6 +43,7 @@
 #include "menu.h"
 #include "hankaku.h"
 #include "texttable.h"
+#include "backlog.h"
 
 /*
 
@@ -85,6 +86,7 @@ static void dispatch_msg(const char *msg) {
 		// 通常のメッセージ
 		TRACE_MESSAGE("%s", msg);
 		if (nact->is_msg_out) {
+			backlog_text(msg);
 			msg_putMessage(msg);
 		}
 		if (nact->msgout) {
@@ -217,6 +219,7 @@ void nact_init() {
 }
 
 void nact_reset(void) {
+	backlog_clear();
 	nact_init();
 	sl_reinit();
 	v_reset();

@@ -39,6 +39,7 @@ IDR_MENU1 MENU DISCARDABLE
     }
     MENUITEM "MsgSkip[off]",                    ID_MSGSKIP
     MENUITEM "Auto[off]",                       ID_AUTOPLAY
+    MENUITEM "Backlog",                         ID_BACKLOG
 }
 
 STRINGTABLE
@@ -95,6 +96,7 @@ IDR_MENU1 MENU DISCARDABLE
     }
     MENUITEM "文字送り[off]",                     ID_MSGSKIP
     MENUITEM "自動再生[off]",                     ID_AUTOPLAY
+    MENUITEM "バックログ",                      ID_BACKLOG
 }
 
 STRINGTABLE
@@ -151,4 +153,5 @@ IDR_MENU1 MENU DISCARDABLE
     }
     MENUITEM "메시지 넘기기[끔]",                 ID_MSGSKIP
     MENUITEM "자동 재생[끔]",                     ID_AUTOPLAY
+    MENUITEM "지난 대사",                       ID_BACKLOG
 }

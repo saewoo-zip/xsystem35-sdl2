@@ -32,6 +32,7 @@
 #include "resources.h"
 #include "msgskip.h"
 #include "autoplay.h"
+#include "backlog_ui.h"
 #include "texthook.h"
 #include "volume.h"
 #include "lang.h"
@@ -212,6 +213,9 @@ void win_menu_onCommand(uintptr_t wparam) {
 		if (autoplay_available())
 			menu_setAutoState(true, autoplay_toggle());
 		break;
+	case ID_BACKLOG:
+		backlog_open();
+		break;
 	case ID_MSGSKIP:
 		msgskip_activate(!msgskip_isActivated());
 		break;
@@ -271,6 +275,7 @@ void menu_setAutoState(bool available, bool on) {
 
 // The title screen etc. can change the stored value behind our back.
 void win_menu_onInitMenu(void) {
+	EnableMenuItem(hmenu, ID_BACKLOG, backlog_available() ? MF_ENABLED : MF_GRAYED);
 	if (autoplay_available())
 		menu_setAutoState(true, autoplay_get());
 }

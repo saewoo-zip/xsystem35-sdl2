@@ -22,6 +22,7 @@
 
 void font_test(void);
 void autoplay_test(void);
+void backlog_test(void);
 void cache_test(void);
 void gameresource_test(void);
 void hankaku_test(void);
@@ -49,6 +50,7 @@ int main() {
 	autoplay_test();
 	cache_test();
 	font_test();
+	backlog_test();
 	gameresource_test();
 	variable_test();
 	hankaku_test();

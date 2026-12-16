@@ -37,6 +37,7 @@
 #include "utfsjis.h"
 #include "cg.h"
 #include "cmd_check.h"
+#include "backlog.h"
 
 void commandLD() {
 	/* 変数領域などのデータをロードする。（全ロード）*/
@@ -46,6 +47,8 @@ void commandLD() {
 		sysVar[0] = 255;
 	} else {
 		sysVar[0] = save_loadAll(num - 1);
+		if (sysVar[0] == SAVE_LOADOK)
+			backlog_clear();
 	}
 	TRACE("LD %d:",num);
 }

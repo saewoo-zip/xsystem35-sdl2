@@ -38,6 +38,7 @@
 #include "nact.h"
 #include "texthook.h"
 #include "hd.h"
+#include "backlog.h"
 
 /* ショートカット */
 #define msg nact->msg
@@ -147,6 +148,7 @@ void msg_putMessage(const char *m) {
 }
 
 void msg_nextLine() {
+	backlog_newline();
 	texthook_newline();
 
 	// puts("next Line");
@@ -164,6 +166,7 @@ void msg_nextLine() {
 }
 
 void msg_nextPage(bool innerclear) {
+	backlog_nextpage();
 	texthook_nextpage();
 
 	// puts("next Page");
@@ -257,6 +260,7 @@ void msg_openWindow(int W, int C1, int C2, int N, int M) {
 }
 
 void msg_setMessageLocation(int x, int y) {
+	backlog_locate(hd_down(x), hd_down(y));
 	texthook_newline();
 	msgcur.x = x;
 	msgcur.y = y;

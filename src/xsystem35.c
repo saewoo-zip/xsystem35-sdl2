@@ -67,6 +67,7 @@
 #include "volume.h"
 #include "msgskip.h"
 #include "autoplay.h"
+#include "backlog.h"
 #include "texthook.h"
 #include "hdtest.h"
 #include "hd.h"
@@ -636,6 +637,7 @@ int main(int argc, char **argv) {
 
 	volume_init();
 	autoplay_init();
+	backlog_init();
 	menu_init();
 	menu_setAutoState(autoplay_available(), autoplay_get());
 	

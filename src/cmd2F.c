@@ -43,6 +43,7 @@
 #include "LittleEndian.h"
 #include "filecheck.h"
 #include "cmd_check.h"
+#include "backlog.h"
 
 /* 選択 Window OPEN 時 callback */
 static int cb_sel_init_page = 0;
@@ -65,7 +66,8 @@ void commands2F0A() {
 	int eCh = getCaliValue();
 	int eLinkNum = getCaliValue();
 
-	mus_wav_load(eCh, eLinkNum);
+	if (mus_wav_load(eCh, eLinkNum))
+		backlog_wav_load(eCh, eLinkNum);
 	
 	TRACE("wavLoad %d, %d:", eCh, eLinkNum);
 }
@@ -75,6 +77,7 @@ void commands2F0B() {
 	int eCh = getCaliValue();
 	int eLoopFlag = getCaliValue();
 
+	backlog_wav_play(eCh);
 	mus_wav_play(eCh, eLoopFlag);
 	
 	TRACE("wavPlay %d, %d", eCh, eLoopFlag);
