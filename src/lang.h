@@ -20,6 +20,10 @@ void lang_init(const char *cli_lang, const char *profile_lang);
 // has been read.
 void lang_load_text(void);
 
+// Sets the window title from the game's MT string (Shift_JIS), translated by the
+// active language's STR table when it has an entry. Re-applied on language switch.
+void lang_set_title(const char *sjis);
+
 // Switches the language: layers, translation table, CG cache, fonts, and
 // <savedir>/language.txt. Returns false for an unknown tag.
 bool lang_switch(const char *tag);

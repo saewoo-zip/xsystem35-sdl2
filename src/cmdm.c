@@ -35,6 +35,7 @@
 #include "hankaku.h"
 #include "hacks.h"
 #include "cmd_check.h"
+#include "lang.h"
 
 /* MI 用パラメータ */
 static INPUTSTRING_PARAM mi_param;
@@ -158,6 +159,7 @@ void commandMT(char terminator) {
 	ags_setWindowTitle(nact->game_title_utf8);
 	
 	enable_hack_by_title(nact->game_title_utf8);
+	lang_set_title(str);
 
 	TRACE("MT %s:",str);
 }

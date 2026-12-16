@@ -22,6 +22,7 @@
 #include "xsystem35.h"
 #include "lang.h"
 #include "menu.h"
+#include "ags.h"
 
 static char current[9] = "ja";
 
@@ -88,10 +89,28 @@ void lang_init(const char *cli_lang, const char *profile_lang) {
 	pack_set_language(current);
 }
 
+static char *title_sjis;   // the game's own window title (MT), Shift_JIS
+
+// Window title: the STR translation of the MT string in the active language, else the original.
+static void apply_title(void) {
+	if (!title_sjis)
+		return;
+	char *t = tt_str(title_sjis);
+	ags_setWindowTitle(t ? t : nact->game_title_utf8);
+	free(t);
+}
+
+void lang_set_title(const char *sjis) {
+	free(title_sjis);
+	title_sjis = sjis ? strdup(sjis) : NULL;
+	apply_title();
+}
+
 void lang_load_text(void) {
 	if (nact->files.ain)
 		tt_set_ain(nact->ain.file_crc32, nact->ain.msgnum);
 	tt_reload();
+	apply_title();
 }
 
 bool lang_switch(const char *tag) {
