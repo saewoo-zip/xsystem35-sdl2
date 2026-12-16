@@ -355,6 +355,12 @@ static void print_stats(void) {
 	fflush(stdout);
 }
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+// The browser build never exits, so atexit(print_stats) never runs: let the page ask.
+EMSCRIPTEN_KEEPALIVE void pack_print_stats(void) { print_stats(); }
+#endif
+
 void pack_close(void) {
 	for (int i = 0; i < nr_packs; i++) {
 		unmap_file(packs[i].base, packs[i].size);

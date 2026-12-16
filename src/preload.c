@@ -313,6 +313,11 @@ void preload_start(void) {
 	if (P.started)
 		return;
 	P.started = true;
+#ifdef __EMSCRIPTEN__
+	// No pthreads in the browser build: the worker pool cannot run, and the
+	// budget would count against the 32-bit wasm heap anyway. CGs decode on demand.
+	return;
+#endif
 	P.k = hd_k();
 	P.t0 = SDL_GetPerformanceCounter();
 	if (getenv("XSYS35_PRELOAD_STATS") && !strcmp(getenv("XSYS35_PRELOAD_STATS"), "1"))
