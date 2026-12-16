@@ -102,7 +102,7 @@ static int load_rc_file(const char *profile_path)
 			if (*q == ':')
 				is_flag = true;
 
-			if (iscntrl(*q) || (!is_flag && isspace(*q)))
+			if (iscntrl((unsigned char)*q) || (!is_flag && isspace((unsigned char)*q)))
 				q++;
 			else
 				*p++ = *q++;

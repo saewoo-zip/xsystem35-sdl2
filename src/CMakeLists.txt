@@ -23,6 +23,7 @@ add_library(src_lib STATIC
   mmap.c
   pack.c
   texttable.c
+  tendency.c
   msgqueue.c
   pms.c
   profile.c
@@ -154,7 +155,7 @@ endif()
 if (WIN32)
   target_sources(src_lib PRIVATE win/resources.c)
   target_sources(xsystem35 PRIVATE
-    win/dialog.c win/resources.rc win/menubar.c win/console.c)
+    win/dialog.c win/tendency_dialog.c win/resources.rc win/menubar.c win/console.c)
 endif()
 
 if (NOT HAVE_LIBINTL)
@@ -226,6 +227,7 @@ else()  # non-emscripten, non-android
     hd_test.c
     pack_test.c
     qnt_test.c
+    tendency_test.c
     variable_test.c
     )
   target_compile_options(src_tests PRIVATE -Wno-pointer-sign -Wall)

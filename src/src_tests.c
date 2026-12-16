@@ -30,6 +30,7 @@ void hankaku_test(void);
 void hd_test(void);
 void pack_test(void);
 void qnt_test(void);
+void tendency_test(void);
 void variable_test(void);
 
 void sys_error(char *format, ...) {
@@ -59,5 +60,6 @@ int main() {
 	hd_test();
 	pack_test();
 	qnt_test();
+	tendency_test();
 	return 0;
 }

@@ -12,6 +12,20 @@ CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "xsystem35.exe.manifest"
 MTLc3m.ttf  FONTS  DISCARDABLE  "../../fonts/MTLc3m.ttf"
 mincho.ttf  FONTS  DISCARDABLE  "../../fonts/mincho.ttf"
 
+// Body of the tendency dialog (rows 0..3 for IDC_TEND_*), shared by all languages.
+#define TENDENCY_ROW(n, y) \
+    LTEXT           "",IDC_TEND_LABEL + n,8,y + 2,50,10 \
+    RTEXT           "",IDC_TEND_VALUE + n,60,y + 2,24,10 \
+    PUSHBUTTON      "-",IDC_TEND_MINUS + n,90,y,14,14 \
+    PUSHBUTTON      "+",IDC_TEND_PLUS + n,106,y,14,14 \
+    LTEXT           "",IDC_TEND_STATUS + n,128,y + 2,126,10
+#define TENDENCY_BODY \
+    TENDENCY_ROW(0, 10) \
+    TENDENCY_ROW(1, 28) \
+    TENDENCY_ROW(2, 46) \
+    TENDENCY_ROW(3, 64) \
+    LTEXT           "",IDC_TEND_NOTE,8,86,246,20
+
 
 ////////////////////////////////////////////////////////////////////////
 LANGUAGE LANG_ENGLISH, SUBLANG_NEUTRAL
@@ -36,6 +50,7 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "Auto Copy Text to Clipboard", ID_OPTION_AUTO_COPY
         MENUITEM SEPARATOR
         MENUITEM "Sound Settings",              ID_OPTION_SOUND
+        MENUITEM "Tendency...",                 ID_OPTION_TENDENCY
     }
     MENUITEM "MsgSkip[off]",                    ID_MSGSKIP
     MENUITEM "Auto[off]",                       ID_AUTOPLAY
@@ -46,6 +61,7 @@ IDR_MENU1 MENU DISCARDABLE
 STRINGTABLE
 {
 	IDS_CHOOSE_GAME_FOLDER "Choose a game folder:"
+	IDS_TENDENCY_LANG "en"
 }
 
 IDD_TEXTINPUT DIALOG DISCARDABLE  0, 0, 122, 55
@@ -71,6 +87,15 @@ FONT 9, "MS Shell Dlg"
     PUSHBUTTON      "Cancel",IDCANCEL,63,36,40,14
 }
 
+
+IDD_TENDENCY DIALOGEX 0, 0, 262, 130
+STYLE DS_MODALFRAME | DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Tendency"
+FONT 9, "Segoe UI", 400, 0, 1
+{
+    TENDENCY_BODY
+    DEFPUSHBUTTON   "Close",IDOK,111,110,40,14
+}
 ////////////////////////////////////////////////////////////////////////
 LANGUAGE LANG_JAPANESE, SUBLANG_DEFAULT
 
@@ -94,6 +119,7 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "テキストを自動コピー",          ID_OPTION_AUTO_COPY
         MENUITEM SEPARATOR
         MENUITEM "サウンド設定",                  ID_OPTION_SOUND
+        MENUITEM "受攻値...",                     ID_OPTION_TENDENCY
     }
     MENUITEM "文字送り[off]",                     ID_MSGSKIP
     MENUITEM "自動再生[off]",                     ID_AUTOPLAY
@@ -104,6 +130,7 @@ IDR_MENU1 MENU DISCARDABLE
 STRINGTABLE
 {
 	IDS_CHOOSE_GAME_FOLDER "ゲームフォルダを選んでください:"
+	IDS_TENDENCY_LANG "ja"
 }
 
 IDD_TEXTINPUT DIALOG DISCARDABLE  0, 0, 122, 55
@@ -129,6 +156,15 @@ FONT 9, "ＭＳ Ｐゴシック"
     PUSHBUTTON      "キャンセル",IDCANCEL,63,36,40,14
 }
 
+
+IDD_TENDENCY DIALOGEX 0, 0, 262, 130
+STYLE DS_MODALFRAME | DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "受攻値"
+FONT 9, "Yu Gothic UI", 400, 0, 128
+{
+    TENDENCY_BODY
+    DEFPUSHBUTTON   "閉じる",IDOK,111,110,40,14
+}
 ////////////////////////////////////////////////////////////////////////
 LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 
@@ -152,9 +188,24 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "텍스트 자동 복사",              ID_OPTION_AUTO_COPY
         MENUITEM SEPARATOR
         MENUITEM "소리 설정",                     ID_OPTION_SOUND
+        MENUITEM "성향 수치...",                  ID_OPTION_TENDENCY
     }
     MENUITEM "메시지 넘기기[끔]",                 ID_MSGSKIP
     MENUITEM "자동 재생[끔]",                     ID_AUTOPLAY
     MENUITEM "쉬운 타이밍[끔]",                  ID_EASYTIMING
     MENUITEM "지난 대사",                       ID_BACKLOG
+}
+
+IDD_TENDENCY DIALOGEX 0, 0, 262, 130
+STYLE DS_MODALFRAME | DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "성향 수치"
+FONT 9, "Malgun Gothic", 400, 0, 129
+{
+    TENDENCY_BODY
+    DEFPUSHBUTTON   "닫기",IDOK,111,110,40,14
+}
+
+STRINGTABLE
+{
+	IDS_TENDENCY_LANG "ko"
 }

@@ -36,6 +36,7 @@
 #include "backlog_ui.h"
 #include "texthook.h"
 #include "volume.h"
+#include "tendency.h"
 #include "lang.h"
 
 static HMENU hmenu;
@@ -160,6 +161,8 @@ void menu_init(void) {
 	// Let SDL recalc the window size, taking menu height into account.
 	gfx_fitWindowToView();
 	CheckMenuItem(hmenu, ID_OPTION_MOUSE_MOVE, MF_BYCOMMAND | MFS_CHECKED);
+	if (!tendency_available())
+		DeleteMenu(hmenu, ID_OPTION_TENDENCY, MF_BYCOMMAND);
 	if (!autoplay_available())
 		DeleteMenu(hmenu, ID_AUTOPLAY, MF_BYCOMMAND);
 	if (!easytiming_available())
@@ -208,6 +211,10 @@ void win_menu_onCommand(uintptr_t wparam) {
 	case ID_OPTION_AUTO_COPY:
 		if (toggle_menu_item(ID_OPTION_AUTO_COPY, &checked))
 			texthook_set_mode(checked ? TEXTHOOK_COPY : TEXTHOOK_NONE);
+		break;
+	case ID_OPTION_TENDENCY:
+		if (tendency_available())
+			tendency_dialog_open();
 		break;
 	case ID_OPTION_SOUND:
 		volume_dialog_open();

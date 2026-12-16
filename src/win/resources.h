@@ -30,6 +30,15 @@
 #define IDC_NUMSPIN            109
 
 #define IDS_CHOOSE_GAME_FOLDER 1001
+#define IDS_TENDENCY_LANG      1002
+
+#define IDD_TENDENCY           110
+#define IDC_TEND_LABEL         200  /* + row (0..3), likewise below */
+#define IDC_TEND_VALUE         210
+#define IDC_TEND_MINUS         220
+#define IDC_TEND_PLUS          230
+#define IDC_TEND_STATUS        240
+#define IDC_TEND_NOTE          250
 
 #define ID_SCREENSHOT             40001
 #define ID_RESTART                40002
@@ -44,6 +53,7 @@
 #define ID_AUTOPLAY               40031
 #define ID_BACKLOG                40032
 #define ID_EASYTIMING             40033
+#define ID_OPTION_TENDENCY        40024
 
 #ifndef RC_INVOKED
 #include "sdl_compat.h"

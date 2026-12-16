@@ -67,6 +67,7 @@
 #include "volume.h"
 #include "msgskip.h"
 #include "autoplay.h"
+#include "tendency.h"
 #include "easytiming.h"
 #include "backlog.h"
 #include "texthook.h"
@@ -638,6 +639,7 @@ int main(int argc, char **argv) {
 
 	volume_init();
 	autoplay_init();
+	tendency_init();
 	easytiming_init();
 	backlog_init();
 	menu_init();
