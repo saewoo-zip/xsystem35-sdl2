@@ -339,7 +339,45 @@ static void view_test(void) {
 	sysVar[V_TYPE] = 0;
 }
 
+// "~VA n:" attaches the voice at the call, with no wavLoad/wavPlay.
+static void voice_func_test(void) {
+	backlog_configure(V_FLAG, V_TYPE, 9, 480, 103);
+	backlog_clear();
+	sysVar[V_FLAG] = 1;
+	sysVar[V_TYPE] = 9;
+	const int pages[] = { 21, 21 }, addrs[] = { 3934, 3973 };
+	backlog_set_voice_funcs(pages, addrs, 2, 51);
+
+	const char *p[] = { "「…あ………」" };
+	print_page("主人公", p, 1);
+	sysVar[51] = 0;
+	ASSERT_EQUAL(backlog_voice_func_arg(21, 3934), 0);
+	sysVar[51] = 8123;
+	ASSERT_EQUAL(backlog_voice_func_arg(21, 3934), 8123);
+	ASSERT_EQUAL(backlog_voice_func_arg(21, 3973), 8123);
+	ASSERT_EQUAL(backlog_voice_func_arg(21, 3935), 0);  // another function
+	ASSERT_EQUAL(backlog_voice_func_arg(22, 3934), 0);
+	backlog_attach_voice(0);
+	ASSERT_EQUAL(backlog_get(0)->voice, 0);
+	backlog_attach_voice(8123);
+	ASSERT_EQUAL(backlog_get(0)->voice, 8123);
+	backlog_attach_voice(9000);  // never replaces an attached voice
+	ASSERT_EQUAL(backlog_get(0)->voice, 8123);
+	// The script's own wavLoad/wavPlay of the same voice afterwards is harmless.
+	backlog_wav_load(103, 8123);
+	backlog_wav_play(103);
+	ASSERT_EQUAL(backlog_get(0)->voice, 8123);
+
+	backlog_set_voice_funcs(NULL, NULL, 0, 51);
+	ASSERT_EQUAL(backlog_voice_func_arg(21, 3934), 0);
+	backlog_clear();
+	sysVar[V_FLAG] = 0;
+	sysVar[V_TYPE] = 0;
+	sysVar[51] = 0;
+}
+
 void backlog_test(void) {
 	capture_test();
+	voice_func_test();
 	view_test();
 }

@@ -27,6 +27,8 @@
 #include "portab.h"
 #include "cmd_check.h"
 #include "hd.h"
+#include "ald_manager.h"
+#include "backlog.h"
 #include "debugger.h"
 #include "scenario.h"
 #include "xsystem35.h"
@@ -1227,7 +1229,11 @@ void exec_command(void) {
 			// puts("~~ cali:");
 			*getCaliVariable() = nact->fnc_return_value;
 		} else {
-			sl_callFar2(page - 1, sl_getaddr());
+			int addr = sl_getaddr();
+			int voice = backlog_voice_func_arg(page, addr);
+			if (voice > 0 && ald_exists(DRIFILE_WAVE, voice - 1))  // as lnkIsData 4, voice
+				backlog_attach_voice(voice);
+			sl_callFar2(page - 1, addr);
 		}
 		break;
 	default:

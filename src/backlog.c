@@ -23,7 +23,12 @@
  *
  * Voice. A voiced page plays its voice after the text is complete
  * (soundPlayVoice: "wavLoad 103, n" + "wavPlay 103, 1"), so the voice is
- * attached to the newest page.
+ * attached to the newest page. That only happens inside the script's
+ * message-wait loop, which is skipped when the user skips, voices are off or
+ * auto mode is off. Every voiced page, however, ends with a call of VA/VA2
+ * ("~VA n:"; the argument is passed in the global PARA1 that the caller assigns
+ * just before the "~" opcode), so with backlog_voice_funcs=VA,VA2 the voice n
+ * is attached at that call whether it is played or not.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -40,6 +45,7 @@
 
 #define NAME_MAX_BYTES 63
 #define SYSVAR_LIMIT 65536
+#define BACKLOG_MAX_VOICE_FUNCS 8
 
 static struct {
 	int flag_var, type_var, name_type, name_y, voice_ch;
@@ -60,7 +66,14 @@ static struct {
 	int page_type;
 
 	int pending_voice;  // last wavLoad on the voice channel
+
+	// Script functions whose first argument is a voice link number
+	// (backlog_voice_funcs), as resolved AIN entries (page is 1-based as in the ~ opcode).
+	struct { int page, addr; } vfuncs[BACKLOG_MAX_VOICE_FUNCS];
+	int nvfuncs;
+	int arg_var;  // variable holding the first argument (PARA1)
 } bl = { .flag_var = -1, .type_var = -1, .name_type = 9, .name_y = 480, .voice_ch = 103 };
+
 
 static bool profile_int(const char *key, int *out) {
 	const char *s = get_profile(key);
@@ -102,6 +115,57 @@ void backlog_init(void) {
 			bl.skip_types |= 1u << t;
 		s = *end ? end + 1 : end;
 	}
+}
+
+void backlog_set_voice_funcs(const int *pages, const int *addrs, int n, int arg_var) {
+	if (n > BACKLOG_MAX_VOICE_FUNCS)
+		n = BACKLOG_MAX_VOICE_FUNCS;
+	bl.nvfuncs = 0;
+	for (int i = 0; i < n; i++) {
+		bl.vfuncs[bl.nvfuncs].page = pages[i];
+		bl.vfuncs[bl.nvfuncs].addr = addrs[i];
+		bl.nvfuncs++;
+	}
+	bl.arg_var = arg_var;
+}
+
+void backlog_resolve_voice_funcs(const S39AIN *ain) {
+	bl.nvfuncs = 0;
+	const char *list = get_profile("backlog_voice_funcs");
+	if (!list || !*list || !ain || !ain->fnc)
+		return;
+	int arg_var = -1;
+	for (int i = 0; i < ain->varnum; i++) {
+		if (!strcmp(ain->var[i], "PARA1")) {
+			arg_var = i;
+			break;
+		}
+	}
+	if (arg_var < 0)
+		return;
+	int pages[BACKLOG_MAX_VOICE_FUNCS], addrs[BACKLOG_MAX_VOICE_FUNCS], n = 0;
+	while (*list && n < BACKLOG_MAX_VOICE_FUNCS) {
+		const char *end = strchr(list, ',');
+		size_t len = end ? (size_t)(end - list) : strlen(list);
+		while (len && (*list == ' ' || *list == '\t')) {
+			list++;
+			len--;
+		}
+		while (len && (list[len - 1] == ' ' || list[len - 1] == '\t'))
+			len--;
+		for (int i = 0; len && i < ain->fncnum; i++) {
+			if (strlen(ain->fnc[i].name) == len && !strncmp(ain->fnc[i].name, list, len)) {
+				pages[n] = ain->fnc[i].page;
+				addrs[n] = ain->fnc[i].index;
+				n++;
+				break;
+			}
+		}
+		if (!end)
+			break;
+		list = end + 1;
+	}
+	backlog_set_voice_funcs(pages, addrs, n, arg_var);
 }
 
 static void free_page(backlog_page *p) {
@@ -232,6 +296,20 @@ void backlog_text(const char *s) {
 void backlog_wav_load(int ch, int num) {
 	if (ch == bl.voice_ch)
 		bl.pending_voice = num;
+}
+
+void backlog_attach_voice(int num) {
+	backlog_page *p = newest();
+	if (p && num > 0 && !p->voice)
+		p->voice = num;
+}
+
+int backlog_voice_func_arg(int page, int addr) {
+	for (int i = 0; i < bl.nvfuncs; i++) {
+		if (bl.vfuncs[i].addr == addr && bl.vfuncs[i].page == page)
+			return var_value(bl.arg_var);
+	}
+	return 0;
 }
 
 void backlog_wav_play(int ch) {

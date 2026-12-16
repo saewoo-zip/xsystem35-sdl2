@@ -642,6 +642,7 @@ int main(int argc, char **argv) {
 	tendency_init();
 	easytiming_init();
 	backlog_init();
+	backlog_resolve_voice_funcs(&nact->ain);
 	menu_init();
 	menu_setAutoState(autoplay_available(), autoplay_get());
 	menu_setEasyTimingState(easytiming_available(), easytiming_get());
