@@ -39,6 +39,7 @@
 #include "ald_manager.h"
 #include "hd.h"
 #include "pack.h"
+#include "preload.h"
 
 /**
  * バッファのデータがどのCG形式かを最初の数バイトをみてチェック
@@ -57,12 +58,18 @@ static CG_TYPE check_cgformat(uint8_t *data) {
 	return ALCG_UNKNOWN;
 }
 
-// Draws a decoded true-color CG into a new surface and frees the CG.
-static surface_t *sf_from_cgdata(cgdata *cg) {
+// Draws a decoded true-color CG into a new surface (the CG is only read).
+static surface_t *sf_draw_cgdata(const cgdata *cg) {
 	surface_t *sf = cg->alpha
 		? sf_create_surface(cg->width, cg->height)
 		: sf_create_pixel(cg->width, cg->height);
-	gfx_drawImage24(cg, sf, 0, 0, 255);
+	gfx_drawImage24((cgdata *)cg, sf, 0, 0, 255);
+	return sf;
+}
+
+// Same, and frees the CG.
+static surface_t *sf_from_cgdata(cgdata *cg) {
+	surface_t *sf = sf_draw_cgdata(cg);
 	cgdata_free(cg);
 	return sf;
 }
@@ -125,11 +132,25 @@ surface_t *sf_loadcg_no(int no) {
 	dridata *dfile;
 	surface_t *sf;
 	
+	// HD: preloaded by the background workers (the shared CG is only read).
+	uint64_t t0 = preload_clock();
+	bool instant = false;
+	cgdata *pre = preload_get(no, &instant);
+	if (pre) {
+		sf = sf_draw_cgdata(pre);
+		preload_release(pre);
+		preload_note_load(t0, instant);
+		return sf;
+	}
+
 	// HD: a pack may hold the CG at the physical scale.
 	bool replaced;
 	cgdata *hd = hd_pack_cg(no, &replaced);
-	if (hd)
-		return sf_from_cgdata(hd);
+	if (hd) {
+		sf = sf_from_cgdata(hd);
+		preload_note_load(t0, false);
+		return sf;
+	}
 
 	if (NULL == (dfile = ald_getdata(DRIFILE_CG, no))) {
 		return NULL;
@@ -138,6 +159,7 @@ surface_t *sf_loadcg_no(int no) {
 	sf = sf_getcg(no, dfile->data, dfile->size, replaced);
 	
 	ald_freedata(dfile);
+	preload_note_load(t0, false);
 
 	return sf;
 }

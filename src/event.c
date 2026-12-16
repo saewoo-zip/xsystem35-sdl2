@@ -30,6 +30,7 @@
 #endif
 
 #include "event.h"
+#include "preload.h"
 #include "portab.h"
 #include "system.h"
 #include "debugger.h"
@@ -580,6 +581,8 @@ static void get_event(void) {
 	enum scheduler_event scheduler_event = SCHEDULER_EVENT_INPUT_CHECK_MISS;
 
 	fire_deferred_touch_event();
+
+	preload_drain();
 
 	SDL_Event e;
 	while (SDL_PollEvent(&e)) {

@@ -58,6 +58,10 @@ static int get_base_cg(uint8_t *data, size_t size) {
 	return 0;
 }
 
+bool webp_has_base(const uint8_t *data, size_t size) {
+	return get_base_cg((uint8_t *)data, size) != 0;
+}
+
 SDL_Surface *webp_extract(uint8_t *data, size_t size) {
 	WebPBitstreamFeatures features;
 	if (WebPGetFeatures(data, size, &features) != VP8_STATUS_OK) {

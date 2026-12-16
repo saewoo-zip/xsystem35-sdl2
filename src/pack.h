@@ -52,11 +52,16 @@ int pack_text_sections(const uint8_t **base, size_t *size, int max);
 // Layer rule: language packs of the active language, then the common packs.
 // type is a DRIFILETYPE (0-based `no`). For non-CG types only scale 1 exists.
 bool pack_lookup(int type, int no, int want_scale, pack_hit *out);
+// Same, without touching the statistics (the preload scan).
+// Same layer rule, but no statistics and no CRC check (the caller verifies
+// out->crc; on a mismatch it must go through pack_lookup, which marks the entry).
+bool pack_lookup_quiet(int type, int no, int want_scale, pack_hit *out);
 bool pack_has(int type, int no);    // any scale, active layers only
 int  pack_maxno(int type);          // highest no + 1 among active layers, 0 if none
 
 // Statistics (printed at exit when XSYS35_PACK_STATS=1).
 void pack_count_hd_direct(void);
+void pack_count_layer_hit(bool from_lang);   // a preloaded CG served (counts as a lookup hit)
 void pack_count_orig_decode(void);
 
 // Test hook: `-test-pack-lookup <no>:<scale>`. Prints the CG hit and returns.

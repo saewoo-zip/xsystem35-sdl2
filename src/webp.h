@@ -33,4 +33,8 @@ struct SDL_Surface *webp_extract(uint8_t *data, size_t size);
 // image has one). Returns NULL on failure.
 cgdata *cgdata_from_webp(uint8_t *data, size_t size);
 
+// True if the WebP is a mask over a base CG (OVER trailer): decoding it reads
+// another CG through the ALD manager, so it is not safe off the main thread.
+bool webp_has_base(const uint8_t *data, size_t size);
+
 #endif // __WEBP_H__

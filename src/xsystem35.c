@@ -70,6 +70,7 @@
 #include "hdtest.h"
 #include "hd.h"
 #include "pack.h"
+#include "preload.h"
 #include "lang.h"
 
 static char *gameResourceFile = "xsystem35.gr";
@@ -82,6 +83,7 @@ static const char *pack_dir = "pack";
 static const char *pack_lang = "ja";
 static const char *cli_lang;      // -lang, overrides <savedir>/language.txt
 static int test_lookup_no = -1, test_lookup_scale = 1;
+static bool test_preload;
 static void    check_profile();
 
 static const char *render_driver = NULL;
@@ -153,10 +155,13 @@ static void sys35_usage(bool verbose) {
 	puts(" -hddir dir              : directory of HD CGs (CGnnnn.webp/.qnt), default 'hd'");
 	puts(" -packdir dir             : directory of overlay packs (*.xpk), default 'pack'");
 	puts(" -lang tag                : active language layer (e.g. ko), default 'ja' (none)");
+	puts(" -preload-mb N            : memory budget (MiB) of the background CG preload, 0 = off\n"
+	     "                           (default min(4096, RAM/4); env XSYS35_PRELOAD_MB)");
 	puts(" -noimagecursor          : disable image cursor");
 	puts(" -version                : show version");
 	puts(" -test-screenshot ms:path : (test) save a BMP screenshot at ms after start");
 	puts(" -test-pack-lookup no:scale : (test) print the CG pack hit (0-based no) and exit");
+	puts(" -test-preload             : (test) preload every CG, compare with fresh decodes, exit");
 	puts(" -test-notext             : (test) do not draw any string");
 	puts(" -test-shot-on-wait n:path : (test) save a BMP screenshot at the n-th input wait");
 	puts(" -test-exit-on-wait n      : (test) exit at the n-th input wait");
@@ -217,6 +222,7 @@ static void sys35_init() {
 }
 
 void sys35_remove(void) {
+	preload_shutdown();
 	dbg_quit();
 	mus_exit();
 	ags_remove();
@@ -356,6 +362,14 @@ static void sys35_ParseOption(int *argc, char **argv) {
 				sys35_usage(false);
 			}
 			pack_lang = cli_lang = argv[++i];
+		} else if (0 == strcmp(argv[i], "-preload-mb")) {
+			if (i == *argc - 1) {
+				fprintf(stderr, "xsystem35: -preload-mb requires a size in MiB\n\n");
+				sys35_usage(false);
+			}
+			preload_set_budget_mb(atoi(argv[++i]));
+		} else if (0 == strcmp(argv[i], "-test-preload")) {
+			test_preload = true;
 		} else if (0 == strcmp(argv[i], "-test-pack-lookup")) {
 			if (i == *argc - 1 || sscanf(argv[++i], "%d:%d", &test_lookup_no, &test_lookup_scale) != 2) {
 				fprintf(stderr, "xsystem35: -test-pack-lookup requires no:scale\n\n");
@@ -602,6 +616,10 @@ int main(int argc, char **argv) {
 #endif
 
 	sys35_init();
+	/* Decode the HD CGs of the packs in the background. */
+	preload_start();
+	if (test_preload)
+		exit(preload_selftest() ? 1 : 0);
 	if (integer_scaling)
 		gfx_setIntegerScaling(true);
 

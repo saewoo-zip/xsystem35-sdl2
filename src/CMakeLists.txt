@@ -79,6 +79,7 @@ target_sources(xsystem35 PRIVATE
   event.c
   hacks.c
   hd_cg.c
+  preload.c
   hdtest.c
   lang.c
   gfx_draw.c

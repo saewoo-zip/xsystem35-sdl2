@@ -525,8 +525,9 @@ static bool select_entry(int type, int no, int want, pack_file **pk, int *idx, b
 	return false;
 }
 
-bool pack_lookup(int type, int no, int want_scale, pack_hit *out) {
-	stats.lookups++;
+static bool lookup_impl(int type, int no, int want_scale, pack_hit *out, bool count) {
+	if (count)
+		stats.lookups++;
 	if (!nr_layers || type < 0 || type > MAX_TYPE)
 		return false;
 	for (;;) {
@@ -535,15 +536,27 @@ bool pack_lookup(int type, int no, int want_scale, pack_hit *out) {
 		bool lang;
 		if (!select_entry(type, no, want_scale, &p, &i, &lang))
 			return false;
-		if (!entry_ok(p, i))
+		// The quiet lookup (preload) leaves the CRC to the caller: an entry
+		// already found corrupt is skipped, an unchecked one is returned as is.
+		if (count ? !entry_ok(p, i) : p->crc_state[i] == CRC_BAD)
 			continue;   // marked absent now; select again
 		fill_hit(p, i, lang, out);
+		if (!count)
+			return true;
 		if (lang)
 			stats.hits_lang++;
 		else
 			stats.hits_common++;
 		return true;
 	}
+}
+
+bool pack_lookup(int type, int no, int want_scale, pack_hit *out) {
+	return lookup_impl(type, no, want_scale, out, true);
+}
+
+bool pack_lookup_quiet(int type, int no, int want_scale, pack_hit *out) {
+	return lookup_impl(type, no, want_scale, out, false);
 }
 
 bool pack_has(int type, int no) {
@@ -571,6 +584,14 @@ int pack_maxno(int type) {
 		}
 	}
 	return max;
+}
+
+void pack_count_layer_hit(bool from_lang) {
+	stats.lookups++;
+	if (from_lang)
+		stats.hits_lang++;
+	else
+		stats.hits_common++;
 }
 
 void pack_count_hd_direct(void) { stats.hd_direct++; }

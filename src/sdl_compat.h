@@ -104,6 +104,7 @@ typedef SDL_RendererFlip SDL_FlipMode;
 #define SDL_GetIOSize SDL_RWsize
 #define SDL_CreateCondition SDL_CreateCond
 #define SDL_DestroyCondition SDL_DestroyCond
+#define SDL_GetNumLogicalCPUCores SDL_GetCPUCount
 #define SDL_GetAtomicInt SDL_AtomicGet
 #define SDL_SetAtomicInt SDL_AtomicSet
 #define SDL_CompareAndSwapAtomicInt SDL_AtomicCAS

@@ -21,6 +21,7 @@
 #include "qnt.h"
 #include "hd.h"
 #include "pack.h"
+#include "preload.h"
 #include "ald_manager.h"
 #ifdef HAVE_WEBP
 #include "webp.h"
@@ -119,10 +120,12 @@ cgdata *hd_load_cg(int no, cgdata *orig) {
 }
 
 // Decodes the payload of a pack hit of scale k directly (the original CG is
-// not decoded). Returns NULL, after a warning, if it cannot be used.
-static cgdata *hd_load_cg_from_pack(int no, const pack_hit *hit, int k) {
+// not decoded). Pure: no statistics, no logging, no shared state, so it may
+// run on a preload worker. Returns NULL on failure with *err filled in.
+cgdata *hd_decode_pack_cg(const pack_hit *hit, int k, hd_decode_err *err) {
 	cgdata *cg = NULL;
 	uint8_t *data = (uint8_t *)hit->data;
+	err->code = HD_DECODE_OK;
 	if (hit->size >= 12 && qnt_checkfmt(data)) {
 		cg = qnt_extract(data);
 	}
@@ -132,18 +135,35 @@ static cgdata *hd_load_cg_from_pack(int no, const pack_hit *hit, int k) {
 	}
 #endif
 	if (!cg) {
-		WARNING("HD: CG %d: cannot decode the entry of %s; falling back", no + 1, hit->pack_name);
+		err->code = HD_DECODE_FAILED;
 		return NULL;
 	}
 	if (cg->width != hit->w * k || cg->height != hit->h * k) {
-		WARNING("HD: CG %d: %s is %dx%d, expected %dx%d (x%d); falling back", no + 1, hit->pack_name,
-			cg->width, cg->height, hit->w * k, hit->h * k, k);
+		err->code = HD_DECODE_BAD_SIZE;
+		err->w = cg->width;
+		err->h = cg->height;
 		cgdata_free(cg);
 		return NULL;
 	}
 	cg->type = hit->cgtype;
 	cg->x = hit->x * k;
 	cg->y = hit->y * k;
+	return cg;
+}
+
+void hd_decode_warn(int no, const pack_hit *hit, int k, const hd_decode_err *err) {
+	if (err->code == HD_DECODE_FAILED)
+		WARNING("HD: CG %d: cannot decode the entry of %s; falling back", no + 1, hit->pack_name);
+	else if (err->code == HD_DECODE_BAD_SIZE)
+		WARNING("HD: CG %d: %s is %dx%d, expected %dx%d (x%d); falling back", no + 1, hit->pack_name,
+			err->w, err->h, hit->w * k, hit->h * k, k);
+}
+
+static cgdata *hd_load_cg_from_pack(int no, const pack_hit *hit, int k) {
+	hd_decode_err err;
+	cgdata *cg = hd_decode_pack_cg(hit, k, &err);
+	if (!cg)
+		hd_decode_warn(no, hit, k, &err);
 	return cg;
 }
 

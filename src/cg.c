@@ -47,6 +47,7 @@
 #include "cache.h"
 #include "hd.h"
 #include "pack.h"
+#include "preload.h"
 
 static int *censor_list;  // sorted list of cg numbers
 static int censor_list_size;
@@ -83,6 +84,7 @@ static SDL_Point set_display_loc(cgdata *cg);
 static void clear_display_loc();
 static void display_cg(cgdata *cg, int x, int y, int sprite_color, bool alpha_blend);
 static cgdata *loader(int no);
+static cgdata *load_miss(int no, bool *instant);
 static void release_cg(cgdata *cg);
 
 static uint32_t int_hash(const void *key) {
@@ -267,16 +269,17 @@ static cgdata *cache_cg(int no, cgdata *cg) {
  *  no: file no ( >= 0)
  *  return: cg object(extracted)
 */
-static cgdata *loader(int no) {
+static cgdata *load_miss(int no, bool *instant) {
 	dridata *dfile;
 	cgdata *cg = NULL;
 
-	/* search in cache */
-	if (NULL != (cg = cache_get(cg_cache, &no))) {
-		cg->refcnt++;
+	/* HD: preloaded by the workers (decoded here or waited for if still queued or running) */
+	if ((cg = preload_get(no, instant)) != NULL) {
+		if (cg_loadCountVar != NULL)
+			(*(cg_loadCountVar + no + 1))++;
 		return cg;
 	}
-	
+
 	/* HD: a pack may hold the CG at the physical scale, or a replacement original */
 	bool replaced_original;
 	if ((cg = hd_pack_cg(no, &replaced_original)) != NULL) {
@@ -338,6 +341,25 @@ static cgdata *loader(int no) {
 	/* ok to free */
 	ald_freedata(dfile);
 	
+	return cg;
+}
+
+static cgdata *loader(int no) {
+	cgdata *cg;
+
+	/* finished background decodes first (never blocks) */
+	preload_drain();
+
+	/* search in cache */
+	if (NULL != (cg = cache_get(cg_cache, &no))) {
+		cg->refcnt++;
+		return cg;
+	}
+
+	uint64_t t0 = preload_clock();
+	bool instant = false;
+	cg = load_miss(no, &instant);
+	preload_note_load(t0, instant);
 	return cg;
 }
 
@@ -780,4 +802,5 @@ void load_censor_list(const char *path) {
  * Pinned entries (refcnt != 0) are kept by cache_clear(). */
 void cg_clear_cache(void) {
 	cache_clear(cg_cache);
+	preload_relayer();
 }
