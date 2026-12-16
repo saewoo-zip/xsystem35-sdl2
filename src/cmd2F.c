@@ -38,6 +38,7 @@
 #include "ags.h"
 #include "gfx.h"
 #include "hd.h"
+#include "texttable.h"
 #include "ald_manager.h"
 #include "LittleEndian.h"
 #include "filecheck.h"
@@ -403,6 +404,23 @@ void commands2F3D() {
 	vmvar_t *vResult = getCaliVariable();
 	
 	*vResult = svar_width(eNum);
+	// The string is shown through the translation table (sys_addMsg), so scripts
+	// that size a box from this length (the choice windows) must see the width
+	// of the translation: half-width columns, any non-ASCII character as 2.
+	if (nact->encoding == SHIFT_JIS) {
+		char *tr = tt_str(svar_get(eNum));
+		if (tr) {
+			int w = 0;
+			for (const unsigned char *c = (const unsigned char *)tr; *c; c++) {
+				if (*c < 0x80)
+					w += 1;
+				else if (*c >= 0xc0)
+					w += 2;  // lead byte of a multi-byte character
+			}
+			*vResult = w;
+			free(tr);
+		}
+	}
 
 	TRACE("strGetLengthASCII %d, %d:", eNum, *vResult);
 }
