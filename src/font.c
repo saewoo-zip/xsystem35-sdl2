@@ -51,6 +51,7 @@
 
 typedef struct {
 	FT_Face face;
+	FontType type;
 	int ascent;  // distance from the top of a rendered surface to the baseline
 	int height;  // height of a rendered surface
 } Font;
@@ -77,6 +78,7 @@ static struct {
 	const char *name[FONTTYPEMAX];
 	int index[FONTTYPEMAX];
 	FT_Face face[FONTTYPEMAX];  // opened on first use, shared between all sizes
+	int cell_ascent_permille[FONTTYPEMAX];  // 0: from the font's OS/2 table
 } this;
 
 #if defined(_WIN32) || defined(__ANDROID__)
@@ -164,6 +166,7 @@ static bool font_select(FontSpec spec, Font *font) {
 		return false;
 	}
 	font->face = face;
+	font->type = spec.type;
 	font->ascent = FT_CEIL(face->size->metrics.ascender);
 	font->height = font->ascent - FT_FLOOR(face->size->metrics.descender);
 	return true;
@@ -172,7 +175,14 @@ static bool font_select(FontSpec spec, Font *font) {
 // Distance from the top of the character cell to the baseline, the same value
 // GDI reports as TEXTMETRIC::tmAscent. The original engine positions text by
 // the cell top, so this determines where a glyph lands on the screen.
+// A configured ratio (font_set_cell_ascent) replaces it: fonts whose usWinAscent
+// is much larger than their glyphs (e.g. KoPub, 1.05 em) would otherwise land
+// several pixels low and lose their bottom rows where the game copies a
+// size-high strip (the name box).
 static int cell_ascent(const Font *font) {
+	int pm = this.cell_ascent_permille[font->type];
+	if (pm > 0)
+		return (pm * font->face->size->metrics.y_ppem + 500) / 1000;
 	TT_OS2 *os2 = FT_Get_Sfnt_Table(font->face, FT_SFNT_OS2);
 	if (!os2 || os2->version == 0xffff || !os2->usWinAscent)
 		return font->ascent;
@@ -416,6 +426,11 @@ void font_set_name_and_index(FontType type, const char *name, int index) {
 	}
 	this.name[type] = name;
 	this.index[type] = index;
+}
+
+void font_set_cell_ascent(FontType type, int permille) {
+	if (type < FONTTYPEMAX)
+		this.cell_ascent_permille[type] = permille > 0 ? permille : 0;
 }
 
 void font_set_antialias(bool enable) {

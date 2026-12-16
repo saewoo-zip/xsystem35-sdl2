@@ -48,6 +48,8 @@ typedef struct {
 
 extern void font_init(void);
 extern void font_set_name_and_index(FontType type, const char *name, int index);
+// Distance from the cell top to the baseline in 1/1000 em (0 = the font's OS/2 usWinAscent).
+extern void font_set_cell_ascent(FontType type, int permille);
 extern void font_set_antialias(bool enable);
 extern bool font_get_antialias(void);
 extern struct SDL_Surface *font_render_text(FontSpec spec, const char *str_utf8, SDL_Color color, bool antialias);

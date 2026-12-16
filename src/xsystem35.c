@@ -193,6 +193,16 @@ void sys_apply_language_fonts(const char *tag) {
 				face = *p - '0';
 		}
 		font_set_name_and_index(i, name, face);
+		// ttfont_ascent[.<tag>]: baseline position in 1/1000 em (see font_set_cell_ascent)
+		int ascent = 0;
+		if ((p = get_profile("ttfont_ascent")))
+			ascent = atoi(p);
+		if (tag && strcmp(tag, "ja")) {
+			snprintf(key, sizeof(key), "ttfont_ascent.%s", tag);
+			if ((p = get_profile(key)))
+				ascent = atoi(p);
+		}
+		font_set_cell_ascent(i, ascent);
 	}
 }
 
