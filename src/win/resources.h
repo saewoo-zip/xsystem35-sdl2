@@ -43,6 +43,7 @@
 #define ID_MSGSKIP                40030
 #define ID_AUTOPLAY               40031
 #define ID_BACKLOG                40032
+#define ID_EASYTIMING             40033
 
 #ifndef RC_INVOKED
 #include "sdl_compat.h"

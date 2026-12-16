@@ -67,6 +67,7 @@
 #include "volume.h"
 #include "msgskip.h"
 #include "autoplay.h"
+#include "easytiming.h"
 #include "backlog.h"
 #include "texthook.h"
 #include "hdtest.h"
@@ -637,9 +638,11 @@ int main(int argc, char **argv) {
 
 	volume_init();
 	autoplay_init();
+	easytiming_init();
 	backlog_init();
 	menu_init();
 	menu_setAutoState(autoplay_available(), autoplay_get());
+	menu_setEasyTimingState(easytiming_available(), easytiming_get());
 	
 	if (debugger_mode != DEBUGGER_DISABLED) {
 #ifdef ENABLE_DEBUGGER

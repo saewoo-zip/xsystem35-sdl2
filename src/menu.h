@@ -32,6 +32,7 @@ extern void menu_init();
 extern void menu_setSkipState(bool enabled, bool activated);
 // Auto-play menu item: hidden/grayed when not available, label shows on/off.
 extern void menu_setAutoState(bool available, bool on);
+extern void menu_setEasyTimingState(bool available, bool on);
 // Marks the active language in the language menu (Windows menu bar).
 extern void menu_setLanguage(const char *tag);
 

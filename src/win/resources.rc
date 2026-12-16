@@ -39,6 +39,7 @@ IDR_MENU1 MENU DISCARDABLE
     }
     MENUITEM "MsgSkip[off]",                    ID_MSGSKIP
     MENUITEM "Auto[off]",                       ID_AUTOPLAY
+    MENUITEM "EasyTiming[off]",                 ID_EASYTIMING
     MENUITEM "Backlog",                         ID_BACKLOG
 }
 
@@ -96,6 +97,7 @@ IDR_MENU1 MENU DISCARDABLE
     }
     MENUITEM "文字送り[off]",                     ID_MSGSKIP
     MENUITEM "自動再生[off]",                     ID_AUTOPLAY
+    MENUITEM "ズル[off]",                         ID_EASYTIMING
     MENUITEM "バックログ",                      ID_BACKLOG
 }
 
@@ -153,5 +155,6 @@ IDR_MENU1 MENU DISCARDABLE
     }
     MENUITEM "메시지 넘기기[끔]",                 ID_MSGSKIP
     MENUITEM "자동 재생[끔]",                     ID_AUTOPLAY
+    MENUITEM "쉬운 타이밍[끔]",                  ID_EASYTIMING
     MENUITEM "지난 대사",                       ID_BACKLOG
 }

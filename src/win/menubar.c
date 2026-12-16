@@ -32,6 +32,7 @@
 #include "resources.h"
 #include "msgskip.h"
 #include "autoplay.h"
+#include "easytiming.h"
 #include "backlog_ui.h"
 #include "texthook.h"
 #include "volume.h"
@@ -161,6 +162,8 @@ void menu_init(void) {
 	CheckMenuItem(hmenu, ID_OPTION_MOUSE_MOVE, MF_BYCOMMAND | MFS_CHECKED);
 	if (!autoplay_available())
 		DeleteMenu(hmenu, ID_AUTOPLAY, MF_BYCOMMAND);
+	if (!easytiming_available())
+		DeleteMenu(hmenu, ID_EASYTIMING, MF_BYCOMMAND);
 }
 
 // The middle-click popup menu is unused on Windows.
@@ -212,6 +215,10 @@ void win_menu_onCommand(uintptr_t wparam) {
 	case ID_AUTOPLAY:
 		if (autoplay_available())
 			menu_setAutoState(true, autoplay_toggle());
+		break;
+	case ID_EASYTIMING:
+		if (easytiming_available())
+			menu_setEasyTimingState(true, easytiming_toggle());
 		break;
 	case ID_BACKLOG:
 		backlog_open();
@@ -273,9 +280,18 @@ void menu_setAutoState(bool available, bool on) {
 	DrawMenuBar(get_hwnd(gfx_getWindow()));
 }
 
+void menu_setEasyTimingState(bool available, bool on) {
+	if (!available)
+		return;
+	set_state_label(ID_EASYTIMING, on);
+	DrawMenuBar(get_hwnd(gfx_getWindow()));
+}
+
 // The title screen etc. can change the stored value behind our back.
 void win_menu_onInitMenu(void) {
 	EnableMenuItem(hmenu, ID_BACKLOG, backlog_available() ? MF_ENABLED : MF_GRAYED);
 	if (autoplay_available())
 		menu_setAutoState(true, autoplay_get());
+	if (easytiming_available())
+		menu_setEasyTimingState(true, easytiming_get());
 }

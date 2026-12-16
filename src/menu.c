@@ -41,6 +41,9 @@ void menu_init(void) {
 	return;
 }
 
+void menu_setEasyTimingState(bool available, bool on) {
+}
+
 void menu_setAutoState(bool available, bool on) {
 }
 
@@ -238,6 +241,9 @@ void menu_init(void) {
 void menu_setSkipState(bool enabled, bool activated) {
 	skip_enabled = enabled;
 	skip_activated = activated;
+}
+
+void menu_setEasyTimingState(bool available, bool on) {
 }
 
 void menu_setAutoState(bool available, bool on) {

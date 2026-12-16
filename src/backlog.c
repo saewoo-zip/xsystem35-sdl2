@@ -43,6 +43,7 @@
 
 static struct {
 	int flag_var, type_var, name_type, name_y, voice_ch;
+	unsigned skip_types;  // bit t set: window type t is not logged (backlog_skip_types)
 
 	backlog_page pages[BACKLOG_MAX_PAGES];  // ring buffer
 	int first, count;
@@ -89,6 +90,18 @@ void backlog_init(void) {
 	profile_int("backlog_name_y", &name_y);
 	profile_int("backlog_voice_ch", &voice_ch);
 	backlog_configure(flag_var, type_var, name_type, name_y, voice_ch);
+	// e.g. "10" or "10,12": window types that only show system messages
+	bl.skip_types = 0;
+	const char *s = get_profile("backlog_skip_types");
+	while (s && *s) {
+		char *end;
+		long t = strtol(s, &end, 10);
+		if (end == s)
+			break;
+		if (t >= 0 && t < 32)
+			bl.skip_types |= 1u << t;
+		s = *end ? end + 1 : end;
+	}
 }
 
 static void free_page(backlog_page *p) {
@@ -123,7 +136,7 @@ static bool capturing(void) {
 		return false;
 	if (bl.type_var >= 0) {
 		int t = var_value(bl.type_var);
-		if (t < 1 || t > 11)
+		if (t < 1 || t > 11 || (t < 32 && (bl.skip_types >> t & 1)))
 			return false;
 	}
 	return true;

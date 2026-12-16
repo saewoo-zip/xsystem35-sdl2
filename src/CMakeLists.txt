@@ -5,6 +5,8 @@ add_library(src_lib STATIC
   ald_manager.c
   alpha_plane.c
   autoplay.c
+  easytiming.c
+  slotflag.c
   audio_meta.c
   backlog.c
   backlog_view.c

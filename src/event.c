@@ -42,6 +42,7 @@
 #include "input.h"
 #include "msgskip.h"
 #include "autoplay.h"
+#include "easytiming.h"
 #include "backlog_ui.h"
 #include "hacks.h"
 #include "volume.h"
@@ -413,6 +414,10 @@ void event_handle_event(SDL_Event *e) {
 		case SDLK_F2:
 			if (autoplay_available())
 				menu_setAutoState(true, autoplay_toggle());
+			break;
+		case SDLK_F3:
+			if (easytiming_available())
+				menu_setEasyTimingState(true, easytiming_toggle());
 			break;
 		case SDLK_PAGEUP:
 			backlog_open();
