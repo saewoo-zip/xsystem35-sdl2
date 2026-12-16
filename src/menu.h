@@ -30,6 +30,8 @@ extern void menu_quitmenu_open(void);
 extern void menu_resetmenu_open(void);
 extern void menu_init();
 extern void menu_setSkipState(bool enabled, bool activated);
+// Auto-play menu item: hidden/grayed when not available, label shows on/off.
+extern void menu_setAutoState(bool available, bool on);
 // Marks the active language in the language menu (Windows menu bar).
 extern void menu_setLanguage(const char *tag);
 
@@ -40,6 +42,7 @@ void win_menu_onSysWMEvent(struct SDL_SysWMmsg* msg);
 #endif
 void win_menu_onCommand(uintptr_t wparam);
 void win_menu_onMouseMotion(int x, int y);
+void win_menu_onInitMenu(void);
 #endif
 
 #endif /* !__MENULL */

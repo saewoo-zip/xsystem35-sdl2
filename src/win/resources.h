@@ -41,6 +41,7 @@
 #define ID_OPTION_AUTO_COPY       40022
 #define ID_OPTION_SOUND           40023
 #define ID_MSGSKIP                40030
+#define ID_AUTOPLAY               40031
 
 #ifndef RC_INVOKED
 #include "sdl_compat.h"

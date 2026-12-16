@@ -41,6 +41,9 @@ void menu_init(void) {
 	return;
 }
 
+void menu_setAutoState(bool available, bool on) {
+}
+
 EM_JS(void, menu_setSkipState, (bool enabled, bool activated), {
 	xsystem35.shell.setSkipButtonState(enabled, activated);
 });
@@ -235,6 +238,9 @@ void menu_init(void) {
 void menu_setSkipState(bool enabled, bool activated) {
 	skip_enabled = enabled;
 	skip_activated = activated;
+}
+
+void menu_setAutoState(bool available, bool on) {
 }
 
 void menu_setLanguage(const char *tag) {

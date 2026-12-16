@@ -38,6 +38,7 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "Sound Settings",              ID_OPTION_SOUND
     }
     MENUITEM "MsgSkip[off]",                    ID_MSGSKIP
+    MENUITEM "Auto[off]",                       ID_AUTOPLAY
 }
 
 STRINGTABLE
@@ -93,6 +94,7 @@ IDR_MENU1 MENU DISCARDABLE
         MENUITEM "サウンド設定",                  ID_OPTION_SOUND
     }
     MENUITEM "文字送り[off]",                     ID_MSGSKIP
+    MENUITEM "自動再生[off]",                     ID_AUTOPLAY
 }
 
 STRINGTABLE
@@ -121,4 +123,32 @@ FONT 9, "ＭＳ Ｐゴシック"
     LTEXT           "数値を入力してください",IDC_NUMLABEL,7,3,112,8
     DEFPUSHBUTTON   "OK",IDOK,18,36,40,14
     PUSHBUTTON      "キャンセル",IDCANCEL,63,36,40,14
+}
+
+////////////////////////////////////////////////////////////////////////
+LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
+
+IDR_MENU1 MENU DISCARDABLE
+{
+    POPUP "파일"
+    {
+        MENUITEM "화면 저장",                     ID_SCREENSHOT
+        MENUITEM "재시작",                        ID_RESTART
+        MENUITEM "종료",                          ID_EXIT
+    }
+    POPUP "화면"
+    {
+        MENUITEM "창 모드",                       ID_SCREEN_WINDOW
+        MENUITEM "전체 화면",                     ID_SCREEN_FULL
+        MENUITEM "정수배 확대",                   ID_SCREEN_INTEGER_SCALING
+    }
+    POPUP "옵션"
+    {
+        MENUITEM "마우스 커서 이동",              ID_OPTION_MOUSE_MOVE
+        MENUITEM "텍스트 자동 복사",              ID_OPTION_AUTO_COPY
+        MENUITEM SEPARATOR
+        MENUITEM "소리 설정",                     ID_OPTION_SOUND
+    }
+    MENUITEM "메시지 넘기기[끔]",                 ID_MSGSKIP
+    MENUITEM "자동 재생[끔]",                     ID_AUTOPLAY
 }

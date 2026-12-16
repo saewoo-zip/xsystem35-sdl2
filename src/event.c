@@ -41,6 +41,7 @@
 #include "modal.h"
 #include "input.h"
 #include "msgskip.h"
+#include "autoplay.h"
 #include "hacks.h"
 #include "volume.h"
 
@@ -407,6 +408,10 @@ void event_handle_event(SDL_Event *e) {
 		switch (sdl_KeyboardEventKey(&e->key)) {
 		case SDLK_F1:
 			msgskip_activate(!msgskip_isActivated());
+			break;
+		case SDLK_F2:
+			if (autoplay_available())
+				menu_setAutoState(true, autoplay_toggle());
 			break;
 		case SDLK_F4:
 			gfx_setFullscreen(!gfx_isFullscreen());

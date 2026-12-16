@@ -31,6 +31,7 @@
 #include "gfx.h"
 #include "resources.h"
 #include "msgskip.h"
+#include "autoplay.h"
 #include "texthook.h"
 #include "volume.h"
 #include "lang.h"
@@ -120,12 +121,24 @@ static bool toggle_menu_item(UINT id, bool *checked_out) {
 	return true;
 }
 
+#if XSYSTEM35_SDL_VERSION == 2
+// SDL queues WM_* messages as SDL_SYSWMEVENT, which are only delivered after the
+// menu closes. WM_INITMENU must be handled synchronously to refresh labels
+// before the menu is shown, so use the direct message hook.
+static void SDLCALL init_menu_hook(void *userdata, void *hWnd, unsigned int message, Uint64 wParam, Sint64 lParam) {
+	if (message == WM_INITMENU)
+		win_menu_onInitMenu();
+}
+#endif
+
 #if XSYSTEM35_SDL_VERSION == 3
 // SDL calls this from SDL_PumpEvents(). The command can open a modal dialog
 // that pumps events, so it is handled later as an SDL event.
 static bool SDLCALL message_hook(void *userdata, MSG *msg) {
 	if (msg->message == WM_COMMAND)
 		event_post_win_menu_command(msg->wParam);
+	else if (msg->message == WM_INITMENU)
+		win_menu_onInitMenu();
 	return true;
 }
 #endif
@@ -138,12 +151,15 @@ void menu_init(void) {
 	SetMenu(get_hwnd(window), hmenu);
 #if XSYSTEM35_SDL_VERSION == 2
 	SDL_SetEventEnabled(SDL_SYSWMEVENT, true);
+	SDL_SetWindowsMessageHook(init_menu_hook, NULL);
 #else
 	SDL_SetWindowsMessageHook(message_hook, NULL);
 #endif
 	// Let SDL recalc the window size, taking menu height into account.
 	gfx_fitWindowToView();
 	CheckMenuItem(hmenu, ID_OPTION_MOUSE_MOVE, MF_BYCOMMAND | MFS_CHECKED);
+	if (!autoplay_available())
+		DeleteMenu(hmenu, ID_AUTOPLAY, MF_BYCOMMAND);
 }
 
 // The middle-click popup menu is unused on Windows.
@@ -192,6 +208,10 @@ void win_menu_onCommand(uintptr_t wparam) {
 	case ID_OPTION_SOUND:
 		volume_dialog_open();
 		break;
+	case ID_AUTOPLAY:
+		if (autoplay_available())
+			menu_setAutoState(true, autoplay_toggle());
+		break;
 	case ID_MSGSKIP:
 		msgskip_activate(!msgskip_isActivated());
 		break;
@@ -211,25 +231,46 @@ void win_menu_onMouseMotion(int x, int y) {
 	SetMenu(get_hwnd(gfx_getWindow()), y > 0 ? NULL : hmenu);
 }
 
-void menu_setSkipState(bool enabled, bool activated) {
-	HWND hwnd = get_hwnd(gfx_getWindow());
-
-	EnableMenuItem(hmenu, ID_MSGSKIP, enabled ? MF_ENABLED : MF_GRAYED);
-
-	wchar_t buf[20];
+// Replaces the "[...]" suffix of a menu item label with an on/off marker.
+// The marker language follows the label as loaded from the menu resource:
+// "[끔]"/"[켬]" for the Korean menu, "[off]"/"[on]" otherwise.
+static void set_state_label(UINT id, bool on) {
+	wchar_t buf[40];
 	MENUITEMINFOW menuitem = {
 		.cbSize = sizeof(MENUITEMINFOW),
 		.fMask = MIIM_STRING,
 		.dwTypeData = buf,
 		.cch = sizeof(buf) / sizeof(wchar_t),
 	};
-	if (GetMenuItemInfoW(hmenu, ID_MSGSKIP, false, &menuitem)) {
-		wchar_t *p = wcsrchr(buf, L'[');
-		if (p) {
-			wcscpy(p, activated ? L"[on]" : L"[off]");
-			SetMenuItemInfoW(hmenu, ID_MSGSKIP, false, &menuitem);
-		}
-	}
+	if (!GetMenuItemInfoW(hmenu, id, false, &menuitem))
+		return;
+	wchar_t *p = wcsrchr(buf, L'[');
+	if (!p)
+		return;
+	bool korean = p[1] >= 0x80;  // anything non-ASCII right after '['
+	if (korean)
+		wcscpy(p, on ? L"[\uCF10]" : L"[\uB054]");
+	else
+		wcscpy(p, on ? L"[on]" : L"[off]");
+	menuitem.cch = (UINT)wcslen(buf);
+	SetMenuItemInfoW(hmenu, id, false, &menuitem);
+}
 
-	DrawMenuBar(hwnd);
+void menu_setSkipState(bool enabled, bool activated) {
+	EnableMenuItem(hmenu, ID_MSGSKIP, enabled ? MF_ENABLED : MF_GRAYED);
+	set_state_label(ID_MSGSKIP, activated);
+	DrawMenuBar(get_hwnd(gfx_getWindow()));
+}
+
+void menu_setAutoState(bool available, bool on) {
+	if (!available)
+		return;
+	set_state_label(ID_AUTOPLAY, on);
+	DrawMenuBar(get_hwnd(gfx_getWindow()));
+}
+
+// The title screen etc. can change the stored value behind our back.
+void win_menu_onInitMenu(void) {
+	if (autoplay_available())
+		menu_setAutoState(true, autoplay_get());
 }

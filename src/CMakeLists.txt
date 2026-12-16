@@ -4,6 +4,7 @@
 add_library(src_lib STATIC
   ald_manager.c
   alpha_plane.c
+  autoplay.c
   audio_meta.c
   bmp.c
   cache.c
@@ -211,6 +212,7 @@ else()  # non-emscripten, non-android
 
   add_executable(src_tests
     src_tests.c
+    autoplay_test.c
     cache_test.c
     font_test.c
     gameresource_test.c

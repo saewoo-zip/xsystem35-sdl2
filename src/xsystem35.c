@@ -66,6 +66,7 @@
 #include "filecheck.h"
 #include "volume.h"
 #include "msgskip.h"
+#include "autoplay.h"
 #include "texthook.h"
 #include "hdtest.h"
 #include "hd.h"
@@ -634,7 +635,9 @@ int main(int argc, char **argv) {
 		gfx_setIntegerScaling(true);
 
 	volume_init();
+	autoplay_init();
 	menu_init();
+	menu_setAutoState(autoplay_available(), autoplay_get());
 	
 	if (debugger_mode != DEBUGGER_DISABLED) {
 #ifdef ENABLE_DEBUGGER
