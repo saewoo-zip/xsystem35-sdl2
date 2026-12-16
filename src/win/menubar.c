@@ -18,6 +18,8 @@
  */
 #include <windows.h>
 #include <time.h>
+#include <stdlib.h>
+#include <string.h>
 #include "sdl_compat.h"
 #if XSYSTEM35_SDL_VERSION == 2
 #include <SDL_syswm.h>
@@ -31,8 +33,11 @@
 #include "msgskip.h"
 #include "texthook.h"
 #include "volume.h"
+#include "lang.h"
 
 static HMENU hmenu;
+static HMENU lang_menu;
+#define ID_LANG_BASE 40100
 
 static HWND get_hwnd(SDL_Window *window) {
 	return sdl_GetWindowHWND(window);
@@ -58,6 +63,43 @@ static void saveScreenshot(void) {
 		sys_show_message_box(MESSAGEBOX_ERROR, "xsystem35", SDL_GetError());
 		SDL_ClearError();
 	}
+}
+
+static wchar_t *utf8_to_wide(const char *s) {
+	int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
+	wchar_t *w = malloc((n > 0 ? n : 1) * sizeof(wchar_t));
+	if (n <= 0 || !MultiByteToWideChar(CP_UTF8, 0, s, -1, w, n))
+		w[0] = 0;
+	return w;
+}
+
+// "Language / 言語" submenu: one radio item per language.
+static void build_language_menu(void) {
+	lang_menu = CreatePopupMenu();
+	for (int i = 0; i < lang_count(); i++) {
+		const char *tag, *name;
+		if (!lang_info(i, &tag, &name))
+			continue;
+		wchar_t *w = utf8_to_wide(name);
+		AppendMenuW(lang_menu, MF_STRING, ID_LANG_BASE + i, w);
+		free(w);
+	}
+	AppendMenuW(hmenu, MF_POPUP, (UINT_PTR)lang_menu, L"Language / \u8a00\u8a9e");
+	menu_setLanguage(lang_current());
+}
+
+void menu_setLanguage(const char *tag) {
+	if (!lang_menu)
+		return;
+	int n = lang_count();
+	for (int i = 0; i < n; i++) {
+		const char *t, *name;
+		if (lang_info(i, &t, &name) && !strcmp(t, tag)) {
+			CheckMenuRadioItem(lang_menu, 0, n - 1, i, MF_BYPOSITION);
+			break;
+		}
+	}
+	DrawMenuBar(get_hwnd(gfx_getWindow()));
 }
 
 static bool toggle_menu_item(UINT id, bool *checked_out) {
@@ -92,6 +134,7 @@ void menu_init(void) {
 	SDL_Window *window = gfx_getWindow();
 	HINSTANCE hinst = (HINSTANCE)GetModuleHandle(NULL);
 	hmenu = LoadMenu(hinst, MAKEINTRESOURCE(IDR_MENU1));
+	build_language_menu();
 	SetMenu(get_hwnd(window), hmenu);
 #if XSYSTEM35_SDL_VERSION == 2
 	SDL_SetEventEnabled(SDL_SYSWMEVENT, true);
@@ -151,6 +194,13 @@ void win_menu_onCommand(uintptr_t wparam) {
 		break;
 	case ID_MSGSKIP:
 		msgskip_activate(!msgskip_isActivated());
+		break;
+	default:
+		if (wparam >= ID_LANG_BASE && wparam < ID_LANG_BASE + 64) {
+			const char *tag, *name;
+			if (lang_info(wparam - ID_LANG_BASE, &tag, &name))
+				lang_switch(tag);
+		}
 		break;
 	}
 }

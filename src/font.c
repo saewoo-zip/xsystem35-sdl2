@@ -408,6 +408,12 @@ void font_set_name_and_index(FontType type, const char *name, int index) {
 	}
 	// Cached glyphs include the font type but not the font file name.
 	cache_clear(glyph_cache);
+	if (this.face[type] && (!this.name[type] || strcmp(this.name[type], name) || this.index[type] != index)) {
+		// Another font file (language switch): reopen on next use. The memory
+		// of a face created from memory is intentionally never freed.
+		FT_Done_Face(this.face[type]);
+		this.face[type] = NULL;
+	}
 	this.name[type] = name;
 	this.index[type] = index;
 }

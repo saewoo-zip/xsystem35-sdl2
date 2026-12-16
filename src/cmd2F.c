@@ -1039,7 +1039,7 @@ void commands2F7C() {
 		WARNING("message id out of bounds (%d)", index);
 		return;
 	}
-	sys_addMsg(nact->ain.msg[index]);
+	sys_addAinMsg(index);
 	msgskip_onAinMessage(index);
 
 	TRACE("2F7C %d:", index);

@@ -43,6 +43,7 @@ enum messagebox_type {
 void sys_show_message_box(enum messagebox_type type, const char* title_utf8, const char* message_utf8);
 
 void sys35_remove(void);
+void sys_apply_language_fonts(const char *tag);
 
 /*
  DEBUGLEVEL

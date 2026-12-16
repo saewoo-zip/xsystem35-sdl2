@@ -36,6 +36,7 @@
 #include "selection.h"
 #include "hd.h"
 #include "hdtest.h"
+#include "utfsjis.h"
 
 /* ショートカット */
 #define sel nact->sel
@@ -47,7 +48,7 @@
 /* 選択肢の最大数 */
 #define ELEMENT_MAX 20
 /* 選択肢の１つの最大長さ */
-#define ELEMENT_LENGTH 101
+#define ELEMENT_LENGTH 301
 
 /**************** Private Variables **********************/
 /* 選択肢の要素 */
@@ -77,6 +78,17 @@ static int last_selected_element;
 /* キーボードによる選択操作用 */
 static int keymode = 0;
 
+
+// Display width of a UTF-8 string, in bytes of the Shift_JIS encoding of the
+// same text (one for ASCII and half-width kana, two for everything else).
+static int sjis_width(const char *s) {
+	int w = 0;
+	while (*s) {
+		int c = utf8_next_codepoint(&s);
+		w += (c < 0x80 || (c >= 0xff61 && c <= 0xff9f)) ? 1 : 2;
+	}
+	return w;
+}
 
 /**************** Private Instance Methods **********************/
 static void drawLineFrame(int x, int y, int width, int height);
@@ -165,9 +177,12 @@ int sel_getnumberof() {
 	return regnum;
 }
 
-/* 登録された選択肢文字列を取得する */
+/* 登録された選択肢文字列を取得する (nact->encoding; elm is UTF-8) */
 char *sel_gettext(int no) {
-	return elm[no -1];
+	static char *buf;
+	free(buf);
+	buf = fromUTF8(elm[no -1]);
+	return buf;
 }
 
 /* 登録された選択肢アドレスにジャンプする */
@@ -234,7 +249,7 @@ int sel_getRegistoredElement_strlen() {
 	int i, _max = 0;
 	
 	for (i = 0; i < regnum; i++) {
-		_max = max(_max, strlen(elm[i]));
+		_max = max(_max, sjis_width(elm[i]));
 	}
 	return _max;
 }
@@ -260,7 +275,7 @@ void sel_addRetValue(int val) {
 
 /* １要素の登録の終了 */
 void sel_fixElement() {
-	maxElementLength = max(maxElementLength, strlen(elm[regnum]) /2);
+	maxElementLength = max(maxElementLength, sjis_width(elm[regnum]) / 2);
 	regnum++;
 }
 

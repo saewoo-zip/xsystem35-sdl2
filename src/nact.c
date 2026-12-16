@@ -42,6 +42,7 @@
 #include "input.h"
 #include "menu.h"
 #include "hankaku.h"
+#include "texttable.h"
 
 /*
 
@@ -73,20 +74,10 @@ void sys_setCharacterEncoding(CharacterEncoding encoding) {
 }
 
 /* 選択肢・通常メッセージ振り分け */
-void sys_addMsg(const char *str) {
-	const char *msg = NULL;
 
-	switch(msg_msgHankakuMode) {
-	case 0:
-		msg = han2zen(str, nact->encoding); break;
-	case 1:
-		msg = zen2han(str, nact->encoding); break;
-	case 2:
-		msg = str; break;
-	default:
-		return;
-	}
-	
+// Dispatches a message to the selection buffer or the message window.
+// `msg` is UTF-8, whatever nact->encoding is.
+static void dispatch_msg(const char *msg) {
 	if (nact->sel.in_setting) {
 		// 選択肢のバッファへ
 		sel_addElement(msg);
@@ -101,10 +92,59 @@ void sys_addMsg(const char *str) {
 		}
 		msgskip_onMessage();
 	}
-	
+}
+
+// Shows an untranslated message: `str` is in nact->encoding.
+static void add_original_msg(const char *str) {
+	const char *msg = NULL;
+
+	switch(msg_msgHankakuMode) {
+	case 0:
+		msg = han2zen(str, nact->encoding); break;
+	case 1:
+		msg = zen2han(str, nact->encoding); break;
+	case 2:
+		msg = str; break;
+	default:
+		return;
+	}
+
+	char *utf8 = toUTF8(msg);
+	dispatch_msg(utf8);
+	free(utf8);
+
 	if (msg != str) {
 		free((char *)msg);
 	}
+}
+
+// Messages other than AIN messages. The translation table is consulted by
+// the original bytes (before han2zen/zen2han); translations are shown as is.
+void sys_addMsg(const char *str) {
+	if (msg_msgHankakuMode < 0 || msg_msgHankakuMode > 2)
+		return;
+	if (nact->encoding == SHIFT_JIS) {
+		char *tr = tt_str(str);
+		if (tr) {
+			dispatch_msg(tr);
+			free(tr);
+			return;
+		}
+	}
+	add_original_msg(str);
+}
+
+// An AIN message (2F7C): the table is consulted by index.
+void sys_addAinMsg(int index) {
+	char *tr = tt_msg(index);
+	if (tr) {
+		if (msg_msgHankakuMode >= 0 && msg_msgHankakuMode <= 2)
+			dispatch_msg(tr);
+		free(tr);
+		return;
+	}
+	tt_count_msg_orig();
+	add_original_msg(nact->ain.msg[index]);
 }
 
 EMSCRIPTEN_KEEPALIVE

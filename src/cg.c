@@ -775,3 +775,9 @@ void load_censor_list(const char *path) {
 		censor_list = NULL;
 	}
 }
+
+/* Drops every cached CG that is not in use (language switch: the pack layers changed).
+ * Pinned entries (refcnt != 0) are kept by cache_clear(). */
+void cg_clear_cache(void) {
+	cache_clear(cg_cache);
+}

@@ -30,6 +30,8 @@ extern void menu_quitmenu_open(void);
 extern void menu_resetmenu_open(void);
 extern void menu_init();
 extern void menu_setSkipState(bool enabled, bool activated);
+// Marks the active language in the language menu (Windows menu bar).
+extern void menu_setLanguage(const char *tag);
 
 #ifdef _WIN32
 #if XSYSTEM35_SDL_VERSION == 2

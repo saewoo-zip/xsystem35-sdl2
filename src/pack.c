@@ -30,6 +30,7 @@
 #include "portab.h"
 #include "system.h"
 #include "pack.h"
+#include "texttable.h"
 
 #define HEADER_SIZE 128
 #define RECORD_SIZE 40
@@ -54,6 +55,8 @@ typedef struct {
 	const uint8_t *index;
 	uint32_t count;
 	uint8_t *crc_state;         // per entry
+	const uint8_t *text;        // text section (TXT1), or NULL
+	size_t text_size;
 } pack_file;
 
 static pack_file *packs;
@@ -254,6 +257,16 @@ static bool parse_pack(pack_file *p, const char *name) {
 		memcpy(p->display_name, h + name_off, name_size);
 		p->display_name[name_size] = '\0';
 	}
+	uint32_t text_size = rd32(h + 36);
+	uint64_t text_off = rd64(h + 40);
+	if (text_size) {
+		if (text_off >= HEADER_SIZE && text_off <= p->size && text_size <= p->size - text_off) {
+			p->text = h + text_off;
+			p->text_size = text_size;
+		} else {
+			WARNING("%s: text section is outside the file, ignored", name);
+		}
+	}
 	p->crc_state = calloc(p->count ? p->count : 1, 1);
 	return true;
 }
@@ -334,9 +347,11 @@ static void log_duplicates(void) {
 }
 
 static void print_stats(void) {
-	printf("pack-stats: lookups=%u hits_lang=%u hits_common=%u hd_direct=%u orig_cg_decodes=%u crc_fail=%u\n",
+	unsigned msg_tl, msg_orig, str_tl;
+	tt_get_stats(&msg_tl, &msg_orig, &str_tl);
+	printf("pack-stats: lookups=%u hits_lang=%u hits_common=%u hd_direct=%u orig_cg_decodes=%u crc_fail=%u msg_tl=%u msg_orig=%u str_tl=%u\n",
 	       stats.lookups, stats.hits_lang, stats.hits_common, stats.hd_direct,
-	       stats.orig_cg_decodes, stats.crc_fail);
+	       stats.orig_cg_decodes, stats.crc_fail, msg_tl, msg_orig, str_tl);
 	fflush(stdout);
 }
 
@@ -420,6 +435,18 @@ bool pack_language_info(int index, const char **tag, const char **display_name) 
 		}
 	}
 	return false;
+}
+
+int pack_text_sections(const uint8_t **base, size_t *size, int max) {
+	int n = 0;
+	for (int l = 0; l < nr_lang_layers && n < max; l++) {
+		if (layers[l]->text) {
+			base[n] = layers[l]->text;
+			size[n] = layers[l]->text_size;
+			n++;
+		}
+	}
+	return n;
 }
 
 // ---------------------------------------------------------------------------

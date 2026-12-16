@@ -36,9 +36,7 @@ static struct {
 static void texthook_print_message(const char *m) {
 	if (print.newlines)
 		printf("%d:", sl_getPage());
-	char *utf = toUTF8(m);
-	printf("%s", utf);
-	free(utf);
+	printf("%s", m);  // UTF-8
 	print.newlines = 0;
 }
 
@@ -85,9 +83,7 @@ static void texthook_copy_newline(void) {
 }
 
 static void texthook_copy_to_clipboard(void) {
-	char *utf = toUTF8(copy.buf);
-	SDL_SetClipboardText(utf);
-	free(utf);
+	SDL_SetClipboardText(copy.buf);  // UTF-8
 	copy.pos = 0;
 }
 
@@ -165,9 +161,7 @@ void texthook_message(const char *m) {
 		return;
 
 #ifdef __EMSCRIPTEN__
-	char *utf = toUTF8(m);
-	EM_ASM(xsystem35.texthook.message(UTF8ToString($0)), utf);
-	free(utf);
+	EM_ASM(xsystem35.texthook.message(UTF8ToString($0)), m);
 #else
 	switch (mode) {
 	case TEXTHOOK_NONE:

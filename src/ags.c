@@ -421,7 +421,7 @@ int ags_drawString(int x, int y, const char *src, int col, int size, SDL_Rect *r
 	SDL_Rect adj;
 	// Decoration offsets are 1 (logical) pixel.
 	const int d = hd_k();
-	char *utf8 = toUTF8(src);
+	const char *utf8 = src;  // the display path is UTF-8 regardless of nact->encoding
 	switch(nact->ags.text_decoration_type) {
 	case TEXT_DECORATION_NONE:
 	default:
@@ -478,15 +478,12 @@ int ags_drawString(int x, int y, const char *src, int col, int size, SDL_Rect *r
 		rect_out->w = r.w + adj.w;
 		rect_out->h = r.h + adj.h;
 	}
-	free(utf8);
 	return r.w;
 }
 
 SDL_Surface *ags_drawStringToSurface(const char *str, int r, int g, int b, FontSpec font) {
-	char *utf8 = toUTF8(str);
 	SDL_Color color = {r, g, b, 255};
-	SDL_Surface *sf = font_render_text(font, utf8, color, true);
-	free(utf8);
+	SDL_Surface *sf = font_render_text(font, str, color, true);
 	return sf;
 }
 

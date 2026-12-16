@@ -16,6 +16,7 @@ add_library(src_lib STATIC
   hankaku.c
   mmap.c
   pack.c
+  texttable.c
   msgqueue.c
   pms.c
   profile.c
@@ -79,6 +80,7 @@ target_sources(xsystem35 PRIVATE
   hacks.c
   hd_cg.c
   hdtest.c
+  lang.c
   gfx_draw.c
   gfx_image.c
   gfx_video.c

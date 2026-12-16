@@ -45,6 +45,9 @@ EM_JS(void, menu_setSkipState, (bool enabled, bool activated), {
 	xsystem35.shell.setSkipButtonState(enabled, activated);
 });
 
+void menu_setLanguage(const char *tag) {
+}
+
 #else  // !__EMSCRIPTEN__
 
 #include <stdio.h>
@@ -232,6 +235,9 @@ void menu_init(void) {
 void menu_setSkipState(bool enabled, bool activated) {
 	skip_enabled = enabled;
 	skip_activated = activated;
+}
+
+void menu_setLanguage(const char *tag) {
 }
 #endif
 

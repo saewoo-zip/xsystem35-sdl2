@@ -45,6 +45,10 @@ const char *pack_get_language(void);
 int pack_language_count(void);
 bool pack_language_info(int index, const char **tag, const char **display_name);
 
+// Text sections (TXT1 translation tables) of the language packs of the active
+// language, in file-name order. Returns the number stored (at most `max`).
+int pack_text_sections(const uint8_t **base, size_t *size, int max);
+
 // Layer rule: language packs of the active language, then the common packs.
 // type is a DRIFILETYPE (0-based `no`). For non-CG types only scale 1 exists.
 bool pack_lookup(int type, int no, int want_scale, pack_hit *out);

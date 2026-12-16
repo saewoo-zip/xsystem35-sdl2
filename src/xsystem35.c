@@ -70,6 +70,7 @@
 #include "hdtest.h"
 #include "hd.h"
 #include "pack.h"
+#include "lang.h"
 
 static char *gameResourceFile = "xsystem35.gr";
 static void    sys35_usage(bool verbose);
@@ -79,6 +80,7 @@ static void    sys35_ParseOption(int *argc, char **argv);
 /* overlay packs (-packdir, -lang; profile keys pack_dir, language) */
 static const char *pack_dir = "pack";
 static const char *pack_lang = "ja";
+static const char *cli_lang;      // -lang, overrides <savedir>/language.txt
 static int test_lookup_no = -1, test_lookup_scale = 1;
 static void    check_profile();
 
@@ -158,10 +160,35 @@ static void sys35_usage(bool verbose) {
 	puts(" -test-notext             : (test) do not draw any string");
 	puts(" -test-shot-on-wait n:path : (test) save a BMP screenshot at the n-th input wait");
 	puts(" -test-exit-on-wait n      : (test) exit at the n-th input wait");
+	puts(" -test-switch-lang-on-wait n:tag : (test) switch the language at the n-th input wait");
+	puts(" -test-load-save n:slot  : (test) load save slot (1-based) at the n-th input wait");
+	puts(" -test-save-on-wait n:slot : (test) save to slot (1-based) at the n-th input wait");
+	puts(" -test-click-on-wait n:x:y[:p] : (test) left click at x,y at the n-th input wait (and every p waits after)");
 	puts(" -test-exit ms            : (test) quit after ms");
 	puts(" -h                      : show this message");
 	puts(" --help                  : show this message");
 	exit(1);
+}
+
+// Fonts for the language `tag`: ttfont_<type>[_face].<tag> in the profile override
+// the plain keys. Re-opens the fonts if they changed.
+void sys_apply_language_fonts(const char *tag) {
+	static const char *const keys[FONTTYPEMAX] = {"ttfont_gothic", "ttfont_mincho"};
+	for (int i = 0; i < FONTTYPEMAX; i++) {
+		const char *name = fontname_tt[i];
+		int face = fontface[i];
+		char key[64];
+		const char *p;
+		if (tag && strcmp(tag, "ja")) {
+			snprintf(key, sizeof(key), "%s.%s", keys[i], tag);
+			if ((p = get_profile(key)))
+				name = p;
+			snprintf(key, sizeof(key), "%s_face.%s", keys[i], tag);
+			if ((p = get_profile(key)))
+				face = *p - '0';
+		}
+		font_set_name_and_index(i, name, face);
+	}
 }
 
 static void sys35_init() {
@@ -175,8 +202,7 @@ static void sys35_init() {
 	
 	ags_init(render_driver);
 
-	for (i = 0; i < FONTTYPEMAX; i++)
-		font_set_name_and_index(i, fontname_tt[i], fontface[i]);
+	sys_apply_language_fonts(lang_current());
 	
 	gfx_setFullscreen(fs_on);
 	nact->ags.noantialias = font_noantialias;
@@ -186,6 +212,7 @@ static void sys35_init() {
 
 	if (nact->files.ain)
 		s39ain_init(nact->files.ain, &nact->ain);
+	lang_load_text();
 	msgskip_init(nact->files.msgskip);
 }
 
@@ -328,7 +355,7 @@ static void sys35_ParseOption(int *argc, char **argv) {
 				fprintf(stderr, "xsystem35: -lang requires a language tag\n\n");
 				sys35_usage(false);
 			}
-			pack_lang = argv[++i];
+			pack_lang = cli_lang = argv[++i];
 		} else if (0 == strcmp(argv[i], "-test-pack-lookup")) {
 			if (i == *argc - 1 || sscanf(argv[++i], "%d:%d", &test_lookup_no, &test_lookup_scale) != 2) {
 				fprintf(stderr, "xsystem35: -test-pack-lookup requires no:scale\n\n");
@@ -553,6 +580,8 @@ int main(int argc, char **argv) {
 		sys35_usage(true);
 #endif
 	}
+	/* Language: -lang > <savedir>/language.txt > profile > ja */
+	lang_init(cli_lang, pack_lang);
 	registerGameFiles();
 	
 #ifdef HAVE_SIGACTION

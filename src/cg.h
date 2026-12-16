@@ -90,6 +90,7 @@ extern struct SDL_Surface *cg_load_as_sdlsurface(int no);
 struct SDL_Surface *cg_load_as_sdlsurface_from_data(uint8_t *data, size_t size, bool mosaic, bool as_alpha);
 extern void load_censor_list(const char *path);
 extern CacheStats cg_get_cache_stats(void);
+extern void cg_clear_cache(void);
 
 extern int cg_vspPB;
 extern int cg_fflg;

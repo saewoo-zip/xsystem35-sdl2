@@ -87,6 +87,62 @@ The engine checks each entry's CRC32 the first time the entry is used. If the
 CRC is wrong, the entry is treated as absent. A pack with a bad header is
 skipped with a warning.
 
+### Translation tables and in-game language switching
+
+A language pack can also contain a text section (`TXT1`). The engine then
+replaces text **at display time**. The scenario, variables and save files stay
+in the original language. So saves are compatible between languages and with
+the original game, and string comparisons in scripts are unaffected.
+
+There are two kinds of entries:
+
+- **Messages:** System 3.9 stores message text in `System39.ain`, and the
+  scenario refers to it by index (opcode `2F 7C`). Translations are keyed by
+  that index.
+  - The table records the CRC32 and message count of the `.ain` it was built
+    for. A table built for a different `.ain` is ignored, with a warning.
+  - Line breaks in such games are usually script calls, so a translation must
+    keep the line structure of the original block.
+- **Strings:** any other text that reaches the message window or a selection is
+  looked up by its original bytes. This covers names and other strings printed
+  from string variables. Full-width padding (as added by `MP`) is kept.
+
+The display path (message window, selections, texthook) works in UTF-8 whatever
+the scenario encoding is. Untranslated Shift_JIS text is converted once.
+
+The active language is decided at startup, in this order:
+
+1. `-lang TAG`
+2. `<savedir>/language.txt`
+3. the profile key `language`
+4. `ja`
+
+On Windows, the menu bar has a **Language / 言語** submenu. Switching
+reloads the text table, clears the CG cache, applies the language's fonts and
+remembers the choice in `language.txt`. Text already on screen is not redrawn.
+
+Fonts per language: `ttfont_mincho.<tag>`, `ttfont_gothic.<tag>` and the
+`_face` variants override the plain keys for that language. For example:
+
+```
+language: ko
+ttfont_mincho.ko: KoPubWorldBatang-Medium.ttf
+```
+
+#### Text section format (version 1, little endian)
+
+All offsets are relative to the start of the text section.
+
+```
++0  "TXT1"  +4 u32 version=1  +8 u32 ain_msg_count  +12 u32 ain_crc32
++16 u32 msg_count  +20 u32 str_count  +24 u64 msg_index_off  +32 u64 str_index_off
++40 u64 blob_off   +48 u32 blob_size  +52 u32 reserved
+msg index: msg_count x {u32 off, u32 len}      off = 0xFFFFFFFF: no translation
+str index: str_count x {u64 fnv1a64(original), u32 orig_off, u32 orig_len, u32 off, u32 len}
+           sorted by hash, then by original bytes
+texts: UTF-8, no NUL; originals: raw bytes as the engine sees them (e.g. Shift_JIS)
+```
+
 ### Test hooks
 
 These options are for automated, headless comparison runs. Set
@@ -100,10 +156,14 @@ These options are for automated, headless comparison runs. Set
 | `-test-exit-on-wait n` | Quit at the n-th input wait |
 | `-test-notext` | Do not draw any string |
 | `-test-pack-lookup no:scale` | Print which pack serves CG `no` (0-based), then exit |
+| `-test-switch-lang-on-wait n:tag` | Switch the language at the n-th input wait |
+| `-test-click-on-wait n:x:y[:period]` | Left-click at (x, y) at the n-th input wait, and every `period` waits after it |
+| `-test-save-on-wait n:slot` | Save to a slot at the n-th input wait |
+| `-test-load-save n:slot` | Load a slot (1-based) at the n-th input wait |
 
 If the environment variable `XSYS35_PACK_STATS=1` is set, the engine prints
 pack statistics at exit. They include lookups, language and common hits,
-direct HD decodes, decodes of original CGs and CRC failures.
+direct HD decodes, decodes of original CGs, CRC failures, and translated or original messages and strings (`msg_tl`, `msg_orig`, `str_tl`).
 
 The unit tests `hd_test` and `pack_test` run with `ctest`.
 

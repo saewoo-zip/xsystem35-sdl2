@@ -55,6 +55,7 @@ typedef struct {
 	int   fncnum; /* FUNC の数 */
 	int   varnum; /* VARI の数 */
 	int   msgnum; /* MSGI の数 */
+	uint32_t file_crc32; /* zlib crc32 of the whole ain file (translation tables are keyed to it) */
 	
 	S39AIN_DLLINF   *dll; /* DLL  に関数る情報 */
 	S39AIN_FUNCNAME *fnc; /* FUNC に関する情報 */

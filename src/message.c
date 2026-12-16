@@ -289,7 +289,7 @@ void msg_getMessageLocation(SDL_Point *loc) {
 
 void msg_hitAnyKey() {
 	const char *prompt[CHARACTER_ENCODING_MAX + 1] = {
-		[SHIFT_JIS] = "\x81\xa5",
+			[SHIFT_JIS] = "▼",
 		[UTF8] = "▼",
 	};
 	
@@ -312,11 +312,15 @@ static void drawLineFrame(Bcom_WindowInfo *i) {
 }
 
 static void copyMsgToStrVar(const char *m) {
+	// The message is UTF-8; string variables hold nact->encoding.
+	char *conv = fromUTF8(m);
+	m = conv;
 	if (svar_length(msg.mg_curStrVarNo) == 0) {
 		svar_set(msg.mg_curStrVarNo, m);
 	} else {
 		svar_append(msg.mg_curStrVarNo, m);
 	}
+	free(conv);
 }
 
 static void msgget_at_r() {

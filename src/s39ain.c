@@ -26,6 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <zlib.h>
 
 #include "portab.h"
 #include "system.h"
@@ -60,7 +61,8 @@ bool s39ain_init(const char *path_to_ain, S39AIN *ain) {
 		return false;
 	}
 	fclose(fp);
-	
+	ain->file_crc32 = (uint32_t)crc32(0, (const unsigned char *)buf, len);
+
 	p = buf;
 	/* first check */
 	if (0 != strncmp(p, "AIN", 3)) {

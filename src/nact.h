@@ -40,6 +40,7 @@
 #define fromSJIS(s) codeconv(nact->encoding, SHIFT_JIS, s)
 
 extern void sys_addMsg(const char *str);
+extern void sys_addAinMsg(int index);
 extern void sys_setHankakuMode(int mode);
 extern void sys_setCharacterEncoding(CharacterEncoding encoding);
 
