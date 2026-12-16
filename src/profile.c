@@ -128,6 +128,7 @@ static int load_rc_file(const char *profile_path)
 		if (!insert_profile(rc_line, p))
 			return 1;
 	}
+	fclose(fp);
 	return 0;
 }
 

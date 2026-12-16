@@ -41,6 +41,7 @@
 #include "backlog.h"
 #include "portab.h"
 #include "profile.h"
+#include "profile_var.h"
 #include "variable.h"
 
 #define NAME_MAX_BYTES 63
@@ -97,8 +98,8 @@ void backlog_configure(int flag_var, int type_var, int name_type, int name_y, in
 
 void backlog_init(void) {
 	int flag_var = -1, type_var = -1, name_type = 9, name_y = 480, voice_ch = 103;
-	profile_int("backlog_flag_var", &flag_var);
-	profile_int("backlog_type_var", &type_var);
+	flag_var = profile_var_index("backlog_flag_var", -1);
+	type_var = profile_var_index("backlog_type_var", -1);
 	profile_int("backlog_name_type", &name_type);
 	profile_int("backlog_name_y", &name_y);
 	profile_int("backlog_voice_ch", &voice_ch);
@@ -134,13 +135,7 @@ void backlog_resolve_voice_funcs(const S39AIN *ain) {
 	const char *list = get_profile("backlog_voice_funcs");
 	if (!list || !*list || !ain || !ain->fnc)
 		return;
-	int arg_var = -1;
-	for (int i = 0; i < ain->varnum; i++) {
-		if (!strcmp(ain->var[i], "PARA1")) {
-			arg_var = i;
-			break;
-		}
-	}
+	int arg_var = ain_var_find(ain, "PARA1");
 	if (arg_var < 0)
 		return;
 	int pages[BACKLOG_MAX_VOICE_FUNCS], addrs[BACKLOG_MAX_VOICE_FUNCS], n = 0;

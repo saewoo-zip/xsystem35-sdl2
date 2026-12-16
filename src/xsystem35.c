@@ -49,6 +49,7 @@
 #include "xsystem35.h"
 #include "nact.h"
 #include "profile.h"
+#include "profile_var.h"
 #include "randMT.h"
 #include "ags.h"
 #include "font.h"
@@ -231,6 +232,8 @@ static void sys35_init() {
 
 	if (nact->files.ain)
 		s39ain_init(nact->files.ain, &nact->ain);
+	// Profile keys naming game variables (autoplay_var, tendency_vars, ...) look names up here.
+	profile_var_set_ain(&nact->ain);
 	lang_load_text();
 	msgskip_init(nact->files.msgskip);
 }

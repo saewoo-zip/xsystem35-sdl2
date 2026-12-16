@@ -29,6 +29,7 @@ void gameresource_test(void);
 void hankaku_test(void);
 void hd_test(void);
 void pack_test(void);
+void profile_var_test(void);
 void qnt_test(void);
 void tendency_test(void);
 void variable_test(void);
@@ -59,6 +60,7 @@ int main() {
 	hankaku_test();
 	hd_test();
 	pack_test();
+	profile_var_test();
 	qnt_test();
 	tendency_test();
 	return 0;

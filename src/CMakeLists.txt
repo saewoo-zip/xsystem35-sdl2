@@ -27,6 +27,7 @@ add_library(src_lib STATIC
   msgqueue.c
   pms.c
   profile.c
+  profile_var.c
   qnt.c
   scenario.c
   sdl_compat.c
@@ -226,6 +227,7 @@ else()  # non-emscripten, non-android
     hankaku_test.c
     hd_test.c
     pack_test.c
+    profile_var_test.c
     qnt_test.c
     tendency_test.c
     variable_test.c

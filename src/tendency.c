@@ -12,6 +12,7 @@
 
 #include "tendency.h"
 #include "profile.h"
+#include "profile_var.h"
 #include "variable.h"
 
 #define SYSVAR_COUNT 65536
@@ -30,32 +31,13 @@ static const char *skip_space(const char *s) {
 	return s;
 }
 
-// Parses a comma-separated list of variable numbers. Returns the count, or 0 on any error.
-static int parse_vars(const char *s, int *out) {
-	int n = 0;
-	while (1) {
-		s = skip_space(s);
-		char *end;
-		long v = strtol(s, &end, 10);
-		if (end == s || v < 0 || v >= SYSVAR_COUNT || n >= TENDENCY_MAX)
-			return 0;
-		out[n++] = (int)v;
-		s = skip_space(end);
-		if (!*s)
-			return n;
-		if (*s != ',')
-			return 0;
-		s++;
-	}
-}
-
 int tendency_configure(const char *vars_str, const char *labels_str, const char *threshold_str) {
 	count = 0;
 	threshold = 100;
 	if (!vars_str || !*vars_str)
 		return 0;
 	int parsed[TENDENCY_MAX];
-	int n = parse_vars(vars_str, parsed);
+	int n = profile_var_values("tendency_vars", vars_str, parsed, TENDENCY_MAX);
 	if (!n)
 		return 0;
 
@@ -174,16 +156,16 @@ int tendency_day_configure(const char *var, const char *max) {
 	day_max = 30;
 	if (!var || !*var)
 		return 0;
-	char *end;
-	long v = strtol(var, &end, 10);
-	if (*end || v < 0 || v >= SYSVAR_COUNT)
+	int v;
+	if (!profile_var_value("gameday_var", var, &v))
 		return 0;
+	char *end;
 	if (max && *max) {
 		long m = strtol(max, &end, 10);
 		if (!*end && m >= 1 && m < 1000)
 			day_max = (int)m;
 	}
-	day_var = (int)v;
+	day_var = v;
 	return 1;
 }
 

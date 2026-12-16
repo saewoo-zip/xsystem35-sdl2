@@ -11,6 +11,7 @@
 
 #include "slotflag.h"
 #include "profile.h"
+#include "profile_var.h"
 #include "savedata.h"
 #include "variable.h"
 
@@ -38,12 +39,16 @@ void slotflag_configure(struct SlotFlag *f, int var, int slot, int live_var, int
 }
 
 void slotflag_init(struct SlotFlag *f, const char *prefix, int on, int off) {
-	int var, slot, live = -1;
-	if (!profile_int(prefix, "var", &var) || !profile_int(prefix, "slot", &slot)) {
+	char key[64];
+	int slot, live = -1;
+	snprintf(key, sizeof(key), "%s_var", prefix);
+	int var = profile_var_index(key, -1);  // number or AIN variable name
+	if (var < 0 || !profile_int(prefix, "slot", &slot)) {
 		slotflag_configure(f, -1, 0, -1, on, off);
 		return;
 	}
-	profile_int(prefix, "live_var", &live);
+	snprintf(key, sizeof(key), "%s_live_var", prefix);
+	live = profile_var_index(key, -1);
 	profile_int(prefix, "on", &on);
 	profile_int(prefix, "off", &off);
 	slotflag_configure(f, var, slot, live, on, off);
