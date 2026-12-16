@@ -136,6 +136,13 @@ void sys_addMsg(const char *str) {
 	add_original_msg(str);
 }
 
+// Text the engine composes itself in UTF-8 (no table lookup, no han2zen).
+void sys_addMsgUTF8(const char *utf8) {
+	if (msg_msgHankakuMode < 0 || msg_msgHankakuMode > 2)
+		return;
+	dispatch_msg(utf8);
+}
+
 // An AIN message (2F7C): the table is consulted by index.
 void sys_addAinMsg(int index) {
 	char *tr = tt_msg(index);

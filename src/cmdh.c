@@ -53,15 +53,19 @@ void commandHH(void) {
 	// games right-align numbers with this padding. A translation language uses
 	// proportional fonts: pad with FIGURE SPACE (U+2007, digit width) instead.
 	const char *lang = lang_current();
+	// The padding is UTF-8 and goes straight to the window; the digits take the
+	// normal path (s is in the scenario encoding).
 	if (lang && strcmp(lang, "ja") && *s == ' ') {
-		char out[256 * 3];
-		char *d = out;
+		char pad[256 * 3 + 1];
+		char *d = pad;
 		for (; *s == ' '; s++) {
 			memcpy(d, "\xe2\x80\x87", 3);
 			d += 3;
 		}
-		strcpy(d, s);
-		sys_addMsg(out);
+		*d = '\0';
+		sys_addMsgUTF8(pad);
+		if (*s)
+			sys_addMsg(s);
 	} else {
 		sys_addMsg(s);
 	}
