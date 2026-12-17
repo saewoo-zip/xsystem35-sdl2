@@ -30,6 +30,15 @@ void trace_after(void);
 // otherwise the logical position and the SYS35KEY button bits the scenario sees now.
 extern bool trace_input_enabled;
 bool trace_input_mouse(int *x, int *y, int *buttons);
+// The scripted keyboard bits (SYS35KEY) the scenario sees now (0 if no script).
+int trace_input_keys(void);
+// A selection window opened (n items, logical centres cx[], cy[]): true if a `menu` line of the script takes it over.
+// While active, trace_input_mouse / trace_input_keys return its time-based input. trace_menu_end() when the window closed.
+// `now` is the clock the window's time is measured with (sys_get_ticks).
+bool trace_menu_begin(int n, const int *cx, const int *cy, uint32_t (*now)(void));
+void trace_menu_end(void);
+// The scripted input of a selection window t ms after it opened (kind: 0 pick, 1 key, 2 cancel, 3 keycancel); exposed for tests.
+void trace_menu_sample(int kind, int item, uint32_t t, const int *cx, const int *cy, int n, int *x, int *y, int *buttons, int *keys);
 // Called when the engine starts waiting for input. kind: "any", "menu", "key".
 void trace_wait(const char *kind);
 

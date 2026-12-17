@@ -453,6 +453,14 @@ void sel_select() {
 		workR[i].h = hd_up(2) + sel.MsgFontSize;
 	}
 	
+	if (trace_enabled) {
+		int cx[ELEMENT_MAX], cy[ELEMENT_MAX];
+		for (i = 0; i < regnum && i < ELEMENT_MAX; i++) {
+			cx[i] = (workR[i].x + workR[i].w / 2) / hd_k();
+			cy[i] = (workR[i].y + workR[i].h / 2) / hd_k();
+		}
+		trace_menu_begin(regnum, cx, cy, sys_get_ticks);
+	}
 	sys_key_releasewait(SYS35KEY_RET, false);
 	TRACE_WAIT("menu");
 	hdtest_wait();
@@ -527,6 +535,8 @@ void sel_select() {
 	}
 	
 	free(workR);
+	if (trace_enabled)
+		trace_menu_end();
 	
 	/* sysVar[0] = key; 実際には入らない。thanx 田尻さん */
 	

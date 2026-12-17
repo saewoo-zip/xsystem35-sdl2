@@ -635,6 +635,8 @@ int event_get_key(void) {
 	      (RawKeyInfo[KEY_ESCAPE] << 6) |
 	      (RawKeyInfo[KEY_TAB]    << 7));
 	
+	if (trace_input_enabled)
+		rt |= trace_input_keys();
 	return rt;
 }
 

@@ -17,7 +17,74 @@ static void read_all(const char *path, char *buf, size_t size) {
 	fclose(fp);
 }
 
+static uint32_t test_clock(void) { return 0; }
+
+// XSYS35_INPUT v2: state rows with a keys column, menu lines, and the time-based input of a selection window
+static void trace_input_test(void) {
+	const char *spath = "trace_test.in", *tpath = "trace_test2.out";
+	FILE *f = fopen(spath, "wb");
+	ASSERT_TRUE(f != NULL);
+	fputs("# comment\n3 10 20 16\n5 11 21 0 2\nmenu 4 pick 2\nmenu 6 key 1\nmenu 9 cancel\n", f);
+	fclose(f);
+	remove(tpath);
+	putenv("XSYS35_INPUT=trace_test.in");
+	ASSERT_TRUE(trace_open(tpath));
+	ASSERT_TRUE(trace_input_enabled);
+	static const uint8_t code[] = { 0x21, 0, 0 };
+	int x, y, b;
+	ASSERT_TRUE(trace_input_mouse(&x, &y, &b));
+	ASSERT_EQUAL(b, 0);   // before the first entry: idle
+	trace_command(code, 0, 0);
+	trace_command(code, 0, 0);
+	trace_command(code, 0, 0);   // command 3
+	ASSERT_TRUE(trace_input_mouse(&x, &y, &b));
+	ASSERT_EQUAL(x, 10);
+	ASSERT_EQUAL(y, 20);
+	ASSERT_EQUAL(b, 16);
+	ASSERT_EQUAL(trace_input_keys(), 0);
+	int cx[2] = { 100, 100 }, cy[2] = { 50, 70 };
+	ASSERT_FALSE(trace_menu_begin(2, cx, cy, test_clock));   // command 3 < 4: not yet; command 4 takes "pick 2"
+	trace_command(code, 0, 0);   // command 4
+	ASSERT_TRUE(trace_menu_begin(2, cx, cy, test_clock));
+	ASSERT_TRUE(trace_input_mouse(&x, &y, &b));
+	ASSERT_EQUAL(x, 100);
+	ASSERT_EQUAL(y, 70);
+	trace_menu_end();
+	ASSERT_FALSE(trace_menu_begin(2, cx, cy, test_clock));   // consumed; the next line is for command >= 6
+	trace_command(code, 0, 0);   // command 5
+	ASSERT_EQUAL(trace_input_keys(), 2);
+	trace_close();
+	remove(spath);
+	remove(tpath);
+	putenv("XSYS35_INPUT=");
+
+	// selection window input by time
+	int k;
+	trace_menu_sample(0, 2, 99, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(b, 0);
+	ASSERT_EQUAL(y, 70);
+	trace_menu_sample(0, 2, 100, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(b, 16);
+	trace_menu_sample(0, 2, 200, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(b, 0);
+	trace_menu_sample(1, 2, 100, cx, cy, 2, &x, &y, &b, &k);   // key 2: Down, Down, Enter at 100, 300, 500
+	ASSERT_EQUAL(k, 2);
+	trace_menu_sample(1, 2, 250, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(k, 0);
+	trace_menu_sample(1, 2, 300, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(k, 2);
+	trace_menu_sample(1, 2, 500, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(k, 16);
+	trace_menu_sample(1, 2, 700, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(k, 0);
+	trace_menu_sample(2, 0, 150, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(b, 32);
+	trace_menu_sample(3, 0, 150, cx, cy, 2, &x, &y, &b, &k);
+	ASSERT_EQUAL(k, 32);
+}
+
 void trace_test(void) {
+	trace_input_test();
 	const char *path = "trace_test.out";
 	remove(path);
 	ASSERT_TRUE(trace_open(path));
