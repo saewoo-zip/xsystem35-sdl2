@@ -169,6 +169,7 @@ void nact_main() {
 
 		TRACE_CMD(sl_sco, nact->current_page, nact->current_addr);
 		exec_command();
+		sys_fake_clock_command();
 		TRACE_AFTER();
 		scheduler_on_command();
 

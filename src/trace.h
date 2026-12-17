@@ -16,7 +16,8 @@
 
 extern bool trace_enabled;
 
-// Reads XSYS35_TRACE; opens the file (append) if set. Also applies XSYS35_SEED.
+// Reads XSYS35_TRACE (and XSYS35_TRACE_LIMIT); opens the file (append) if set. XSYS35_SEED and
+// XSYS35_FAKE_CLOCK are applied by xsystem35.c / system.c (see trace.c).
 void trace_init(void);
 bool trace_open(const char *path);
 void trace_close(void);

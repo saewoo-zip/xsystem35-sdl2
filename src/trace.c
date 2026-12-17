@@ -28,6 +28,19 @@
  *   /msg  AIN message (2F 7C)   /xx  other 2F commands, xx = lowercase hex sub-command
  *   other commands as xsys35dc prints them: A R ] and 1-3 letter names (NB US DF ZZ ...), with
  *   sub-command commands carrying the number: B1 G0 J2 PF0 PT1 PW2 SG5 SX1 UP1 ZT10.
+ *
+ * XSYS35_TRACE_LIMIT=<n>   exit (status 0) before the (n+1)-th command, after the trace of the
+ *                          n-th (V/A lines included) was written.
+ * XSYS35_SEED=<n>          seed of the random generator (RND, RandMT).
+ * XSYS35_FAKE_CLOCK=<ms>   deterministic time (system.c): sys_get_ticks() is a counter that
+ *                          advances by <ms> (may be fractional, e.g. 0.05; the counter is a double
+ *                          and the scenario sees its integer part) after every executed command, and
+ *                          by the requested time in the sleeps/vsync waits of timed scenario waits
+ *                          (ZT20/21, message waits, effects), so those still terminate. Sleeps of
+ *                          the busy-wait scheduler (scheduler_yield) do not advance it and no sleep
+ *                          really sleeps. The player's virtual clock (msPerStep) does the same, so
+ *                          ZT timers read equal values in both engines.
+ *
  * Not traced: string variables, 64-bit variables, anything outside variable memory.
  * Timed key waits are not reported (their number depends on timing).
  *
@@ -50,6 +63,7 @@ bool trace_enabled;
 
 static FILE *fp;
 static unsigned lines;
+static unsigned long limit, ncommands;
 static vmvar_t *shadow[NPAGE];
 static int shadow_size[NPAGE];
 
@@ -59,6 +73,8 @@ bool trace_open(const char *path) {
 	if (!fp)
 		return false;
 	trace_enabled = true;
+	limit = getenv("XSYS35_TRACE_LIMIT") ? strtoul(getenv("XSYS35_TRACE_LIMIT"), NULL, 0) : 0;
+	ncommands = 0;
 	// The baseline is all-zero memory (the state at engine start).
 	for (int p = 0; p < NPAGE; p++) {
 		free(shadow[p]);
@@ -151,6 +167,8 @@ static void mnemonic(const uint8_t *d, char *out, size_t size) {
 void trace_command(const uint8_t *sco, int page, int addr) {
 	if (!fp)
 		return;
+	if (limit && ++ncommands > limit)
+		exit(0);
 	char mn[16];
 	mnemonic(sco + addr, mn, sizeof(mn));
 	fprintf(fp, "C %d %x %s\n", page, addr, mn);

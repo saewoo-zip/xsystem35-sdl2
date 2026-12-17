@@ -90,7 +90,42 @@ void sys_exit(int code) {
 	exit(code);
 }
 
+// Fake clock (XSYS35_FAKE_CLOCK=<ms per command>, may be fractional): every time source the
+// scenario can observe (sys_get_ticks: ZT timers, timed waits) is a counter that advances by a
+// fixed amount after each executed command, and by the requested time in sleeps/vsync waits that
+// belong to a scenario wait (so those terminate). Sleeps of the busy-wait scheduler do not advance
+// it (their number depends on the yield heuristics) and nothing really sleeps.
+static bool fake_clock_on;
+static bool fake_clock_idle_;
+static double fake_clock_per_cmd;
+static double fake_clock_now;
+
+void sys_fake_clock_init(void) {
+	const char *e = getenv("XSYS35_FAKE_CLOCK");
+	if (!e || !*e)
+		return;
+	fake_clock_on = true;
+	fake_clock_per_cmd = atof(e);
+	fake_clock_now = 0;
+}
+
+void sys_fake_clock_command(void) {
+	if (fake_clock_on)
+		fake_clock_now += fake_clock_per_cmd;
+}
+
+void sys_fake_clock_idle(bool idle) {
+	fake_clock_idle_ = idle;
+}
+
+static void fake_clock_advance(int msec) {
+	if (fake_clock_on && !fake_clock_idle_ && msec > 0)
+		fake_clock_now += msec;
+}
+
 uint32_t sys_get_ticks(void) {
+	if (fake_clock_on)
+		return (uint32_t)fake_clock_now;
 	return SDL_GetTicks();
 }
 
@@ -98,6 +133,9 @@ void sys_sleep(int msec) {
 	hdtest_poll();
 	gfx_updateScreen();
 	dbg_onsleep();
+	if (fake_clock_on)
+		fake_clock_advance(msec);
+	else
 #ifdef __EMSCRIPTEN__
 	emscripten_sleep(msec);
 #else
@@ -121,6 +159,9 @@ void sys_wait_vsync(void) {
 	hdtest_poll();
 	gfx_updateScreen();
 	dbg_onsleep();
+	if (fake_clock_on)
+		fake_clock_advance(16);
+	else
 #ifdef __EMSCRIPTEN__
 	wait_vsync();
 #else

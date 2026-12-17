@@ -86,6 +86,7 @@ void scheduler_on_event(enum scheduler_event event) {
 
 void scheduler_yield(void) {
 	hdtest_wait();  // The script is busy-waiting (input polling): a "wait" for the test hooks.
+	sys_fake_clock_idle(true);
 	switch (game_id) {
 	case GAME_AGAKE:
 		sys_sleep(6);  // The slot game runs in a 6ms-cycle loop.
@@ -97,4 +98,5 @@ void scheduler_yield(void) {
 		sys_wait_vsync();
 		break;
 	}
+	sys_fake_clock_idle(false);
 }

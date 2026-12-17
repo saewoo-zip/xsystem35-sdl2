@@ -24,6 +24,7 @@
 #ifndef __SYSTEM__
 #define __SYSTEM__
 
+#include <stdbool.h>
 #include <stdint.h>
 #include "config.h"
 
@@ -32,6 +33,10 @@ void sys_exit(int code);              /* exit system with code */
 void sys_message(int lv, char *format, ...);  /* show various message */
 
 uint32_t sys_get_ticks(void);
+// XSYS35_FAKE_CLOCK=<ms per command>: deterministic clock for differential tests (see trace.c).
+void sys_fake_clock_init(void);
+void sys_fake_clock_command(void);          // after every executed command
+void sys_fake_clock_idle(bool idle);        // scheduler yields: sleeps do not advance the clock
 void sys_sleep(int msec);
 void sys_wait_vsync(void);
 

@@ -233,6 +233,7 @@ static void sys35_init() {
 	// XSYS35_SEED: deterministic RND / RandMT (one generator serves both)
 	if (getenv("XSYS35_SEED"))
 		sgenrand(strtoul(getenv("XSYS35_SEED"), NULL, 0));
+	sys_fake_clock_init();
 	trace_init();
 
 	if (nact->files.ain)
