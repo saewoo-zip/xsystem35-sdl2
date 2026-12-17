@@ -35,6 +35,7 @@ void sys_message(int lv, char *format, ...);  /* show various message */
 uint32_t sys_get_ticks(void);
 // XSYS35_FAKE_CLOCK=<ms per command>: deterministic clock for differential tests (see trace.c).
 void sys_fake_clock_init(void);
+bool sys_fake_clock_active(void);           // XSYS35_FAKE_CLOCK is set
 void sys_fake_clock_command(void);          // after every executed command
 void sys_fake_clock_idle(bool idle);        // scheduler yields: sleeps do not advance the clock
 void sys_sleep(int msec);

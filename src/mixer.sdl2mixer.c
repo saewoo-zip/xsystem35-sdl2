@@ -23,6 +23,7 @@
 #include <SDL_mixer.h>
 
 #include "mixer.h"
+#include "system.h"
 
 // MIX_INIT_FLUIDSYNTH was renamed to MIX_INIT_MID in SDL_mixer 2.0.2
 #if (SDL_MIXER_MAJOR_VERSION == 2) && (SDL_MIXER_MINOR_VERSION == 0) && (SDL_MIXER_PATCHLEVEL < 2)
@@ -46,6 +47,28 @@ struct mixer_music {
 
 static int output_rate = SAMPLE_RATE;
 static mixer_music *current_music;
+
+// Under XSYS35_FAKE_CLOCK (differential tests) "playing" follows the virtual clock instead of the audio device,
+// whose real-time progress would make traces depend on the speed of the run: whatever was started plays until it
+// is stopped, or until the end of a fade-out that was requested (virtual milliseconds). Sounds never end by
+// themselves. The player's AudioModel does the same.
+#define VCH_MAX 256
+static struct { bool active; uint32_t fade_end; } vch[VCH_MAX], vmusic;
+
+static bool vplaying(bool *active, uint32_t *fade_end) {
+	if (*active && *fade_end && (int32_t)(sys_get_ticks() - *fade_end) >= 0) {
+		*active = false;
+		*fade_end = 0;
+	}
+	return *active;
+}
+
+static void vfade(bool *active, uint32_t *fade_end, int ms) {
+	if (ms <= 0)
+		*active = false;
+	else
+		*fade_end = sys_get_ticks() + ms;
+}
 
 static int to_mix_volume(float gain) {
 	return (int)(gain * MIX_MAX_VOLUME + 0.5f);
@@ -120,15 +143,25 @@ int16_t *mixer_decode(const void *data, size_t size, size_t *frames) {
 }
 
 bool mixer_channel_play(int channel, mixer_sound *sound, int loops) {
-	return Mix_PlayChannel(channel, sound->chunk, loops) >= 0;
+	if (Mix_PlayChannel(channel, sound->chunk, loops) < 0)
+		return false;
+	if ((unsigned)channel < VCH_MAX) {
+		vch[channel].active = true;
+		vch[channel].fade_end = 0;
+	}
+	return true;
 }
 
 void mixer_channel_halt(int channel) {
 	Mix_HaltChannel(channel);
+	if ((unsigned)channel < VCH_MAX)
+		vch[channel].active = false;
 }
 
 void mixer_channel_fade_out(int channel, int ms) {
 	Mix_FadeOutChannel(channel, ms);
+	if ((unsigned)channel < VCH_MAX && vch[channel].active)
+		vfade(&vch[channel].active, &vch[channel].fade_end, ms);
 }
 
 void mixer_channel_pause(int channel) {
@@ -140,6 +173,8 @@ void mixer_channel_resume(int channel) {
 }
 
 bool mixer_channel_playing(int channel) {
+	if (sys_fake_clock_active() && (unsigned)channel < VCH_MAX)
+		return vplaying(&vch[channel].active, &vch[channel].fade_end);
 	return Mix_Playing(channel);
 }
 
@@ -179,13 +214,18 @@ bool mixer_music_play(mixer_music *music, int play_count, int fade_in_ms) {
 	if (Mix_FadeInMusic(music->mus, play_count, fade_in_ms) != 0)
 		return false;
 	current_music = music;
+	vmusic.active = true;
+	vmusic.fade_end = 0;
 	Mix_VolumeMusic(to_mix_volume(music->gain));
 	return true;
 }
 
 void mixer_music_fade_out(mixer_music *music, int ms) {
-	if (music == current_music)
+	if (music == current_music) {
 		Mix_FadeOutMusic(ms);
+		if (vmusic.active)
+			vfade(&vmusic.active, &vmusic.fade_end, ms);
+	}
 }
 
 void mixer_music_pause(mixer_music *music) {
@@ -199,6 +239,8 @@ void mixer_music_resume(mixer_music *music) {
 }
 
 bool mixer_music_playing(mixer_music *music) {
+	if (sys_fake_clock_active())
+		return music == current_music && vplaying(&vmusic.active, &vmusic.fade_end);
 	return music == current_music && Mix_PlayingMusic();
 }
 

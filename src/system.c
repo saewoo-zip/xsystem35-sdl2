@@ -109,6 +109,10 @@ void sys_fake_clock_init(void) {
 	fake_clock_now = 0;
 }
 
+bool sys_fake_clock_active(void) {
+	return fake_clock_on;
+}
+
 void sys_fake_clock_command(void) {
 	if (fake_clock_on)
 		fake_clock_now += fake_clock_per_cmd;

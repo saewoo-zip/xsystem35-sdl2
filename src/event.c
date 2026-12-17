@@ -46,6 +46,8 @@
 #include "backlog_ui.h"
 #include "hacks.h"
 #include "volume.h"
+#include "trace.h"
+#include "hd.h"
 
 static void get_event(void);
 static void keyEventProsess(SDL_KeyboardEvent *e, bool pressed);
@@ -644,6 +646,13 @@ void event_reset_input_state(void) {
 
 int event_get_mouse(SDL_Point *p) {
 	get_event();
+
+	int sx, sy, sb;
+	if (trace_input_enabled && trace_input_mouse(&sx, &sy, &sb)) {
+		if (p)
+			*p = (SDL_Point){hd_up(sx), hd_up(sy)};
+		return sb;
+	}
 	
 	if (p) {
 		*p = mouse_pos;

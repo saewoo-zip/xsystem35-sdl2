@@ -39,7 +39,15 @@
  *                          (ZT20/21, message waits, effects), so those still terminate. Sleeps of
  *                          the busy-wait scheduler (scheduler_yield) do not advance it and no sleep
  *                          really sleeps. The player's virtual clock (msPerStep) does the same, so
- *                          ZT timers read equal values in both engines.
+ *                          ZT timers read equal values in both engines. Audio (mixer.sdl2mixer.c, bgm.sdlmixer.c)
+ *                          follows the same virtual clock: playing / fading state and the BGM play position.
+ *
+ * XSYS35_INPUT=<file>     scripted mouse state (needs XSYS35_TRACE; read once at start). One entry per line,
+ *                          `<n> <x> <y> <buttons>` (decimal; `#` starts a comment), ascending n: from the
+ *                          n-th executed command on (1-based, the C line number) the scenario sees the mouse at
+ *                          logical (x, y) with SYS35KEY bits <buttons> (16 = left, 32 = right) in IM / IK2 / IK6,
+ *                          instead of the real input. The state is a function of the command count only, so
+ *                          the player (same file, its own command count) sees the same input.
  *
  * Not traced: string variables, 64-bit variables, anything outside variable memory.
  * Timed key waits are not reported (their number depends on timing).
@@ -64,8 +72,59 @@ bool trace_enabled;
 static FILE *fp;
 static unsigned lines;
 static unsigned long limit, ncommands;
+bool trace_input_enabled;
+static struct input_entry { unsigned long at; int x, y, buttons; } *input;
+static int ninput, input_pos;
 static vmvar_t *shadow[NPAGE];
 static int shadow_size[NPAGE];
+
+static void input_load(const char *path) {
+	free(input);
+	input = NULL;
+	ninput = input_pos = 0;
+	trace_input_enabled = false;
+	if (!path || !*path)
+		return;
+	FILE *f = fopen(path, "r");
+	if (!f) {
+		fprintf(stderr, "XSYS35_INPUT: cannot open %s\n", path);
+		return;
+	}
+	char line[256];
+	int cap = 0;
+	while (fgets(line, sizeof(line), f)) {
+		char *hash = strchr(line, '#');
+		if (hash)
+			*hash = '\0';
+		unsigned long at;
+		int x, y, b;
+		if (sscanf(line, "%lu %d %d %d", &at, &x, &y, &b) != 4)
+			continue;
+		if (ninput == cap) {
+			cap = cap ? cap * 2 : 64;
+			input = realloc(input, cap * sizeof(*input));
+		}
+		input[ninput++] = (struct input_entry){ at, x, y, b };
+	}
+	fclose(f);
+	trace_input_enabled = ninput > 0;
+}
+
+bool trace_input_mouse(int *x, int *y, int *buttons) {
+	if (!trace_input_enabled)
+		return false;
+	while (input_pos + 1 < ninput && input[input_pos + 1].at <= ncommands)
+		input_pos++;
+	const struct input_entry *e = &input[input_pos];
+	if (e->at > ncommands) {   // before the first entry: idle
+		*x = *y = *buttons = 0;
+		return true;
+	}
+	*x = e->x;
+	*y = e->y;
+	*buttons = e->buttons;
+	return true;
+}
 
 bool trace_open(const char *path) {
 	trace_close();
@@ -75,6 +134,7 @@ bool trace_open(const char *path) {
 	trace_enabled = true;
 	limit = getenv("XSYS35_TRACE_LIMIT") ? strtoul(getenv("XSYS35_TRACE_LIMIT"), NULL, 0) : 0;
 	ncommands = 0;
+	input_load(getenv("XSYS35_INPUT"));
 	// The baseline is all-zero memory (the state at engine start).
 	for (int p = 0; p < NPAGE; p++) {
 		free(shadow[p]);
@@ -167,7 +227,8 @@ static void mnemonic(const uint8_t *d, char *out, size_t size) {
 void trace_command(const uint8_t *sco, int page, int addr) {
 	if (!fp)
 		return;
-	if (limit && ++ncommands > limit)
+	ncommands++;
+	if (limit && ncommands > limit)
 		exit(0);
 	char mn[16];
 	mnemonic(sco + addr, mn, sizeof(mn));

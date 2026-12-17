@@ -118,7 +118,7 @@ bool musbgm_play(int no, int time, int vol, int loop_count) {
 		free_music();
 		return false;
 	}
-	start_time = SDL_GetTicks();
+	start_time = sys_get_ticks();
 
 	return true;
 }
@@ -141,7 +141,7 @@ int musbgm_getpos(int no) {
 		return 0;
 
 	// FIXME: This is not correct after loop
-	return (SDL_GetTicks() - start_time) / 10;
+	return (sys_get_ticks() - start_time) / 10;
 }
 
 int musbgm_getlen(int no) {

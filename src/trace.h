@@ -26,6 +26,10 @@ void trace_close(void);
 void trace_command(const uint8_t *sco, int page, int addr);
 // Called after the command: emits the variable memory changes it caused.
 void trace_after(void);
+// XSYS35_INPUT: scripted mouse state by command count (trace.c). Returns false if no script is loaded;
+// otherwise the logical position and the SYS35KEY button bits the scenario sees now.
+extern bool trace_input_enabled;
+bool trace_input_mouse(int *x, int *y, int *buttons);
 // Called when the engine starts waiting for input. kind: "any", "menu", "key".
 void trace_wait(const char *kind);
 
