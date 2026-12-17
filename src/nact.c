@@ -44,6 +44,7 @@
 #include "hankaku.h"
 #include "texttable.h"
 #include "backlog.h"
+#include "trace.h"
 
 /*
 
@@ -166,7 +167,9 @@ void nact_main() {
 			dbg_main(0);
 		}
 
+		TRACE_CMD(sl_sco, nact->current_page, nact->current_addr);
 		exec_command();
+		TRACE_AFTER();
 		scheduler_on_command();
 
 		if (is_yield_requested() || dbg_trapped()) {

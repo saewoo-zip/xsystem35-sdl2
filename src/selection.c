@@ -36,6 +36,7 @@
 #include "selection.h"
 #include "hd.h"
 #include "hdtest.h"
+#include "trace.h"
 #include "utfsjis.h"
 
 /* ショートカット */
@@ -453,6 +454,7 @@ void sel_select() {
 	}
 	
 	sys_key_releasewait(SYS35KEY_RET, false);
+	TRACE_WAIT("menu");
 	hdtest_wait();
 	while (!nact->is_quit) {
 		key = sys_keywait(25, KEYWAIT_CANCELABLE);

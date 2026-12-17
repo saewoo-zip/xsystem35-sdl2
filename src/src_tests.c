@@ -33,6 +33,7 @@ void profile_var_test(void);
 void qnt_test(void);
 void tendency_test(void);
 void variable_test(void);
+void trace_test(void);
 
 void sys_error(char *format, ...) {
 	va_list args;
@@ -63,5 +64,6 @@ int main() {
 	profile_var_test();
 	qnt_test();
 	tendency_test();
+	trace_test();
 	return 0;
 }

@@ -51,6 +51,7 @@
 #include "profile.h"
 #include "profile_var.h"
 #include "randMT.h"
+#include "trace.h"
 #include "ags.h"
 #include "font.h"
 #include "cg.h"
@@ -229,6 +230,10 @@ static void sys35_init() {
 	ags_setAntialiasedStringMode(!font_noantialias);
 
 	sgenrand(getpid());
+	// XSYS35_SEED: deterministic RND / RandMT (one generator serves both)
+	if (getenv("XSYS35_SEED"))
+		sgenrand(strtoul(getenv("XSYS35_SEED"), NULL, 0));
+	trace_init();
 
 	if (nact->files.ain)
 		s39ain_init(nact->files.ain, &nact->ain);

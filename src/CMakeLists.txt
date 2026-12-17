@@ -24,6 +24,7 @@ add_library(src_lib STATIC
   pack.c
   texttable.c
   tendency.c
+  trace.c
   msgqueue.c
   pms.c
   profile.c
@@ -230,6 +231,7 @@ else()  # non-emscripten, non-android
     profile_var_test.c
     qnt_test.c
     tendency_test.c
+    trace_test.c
     variable_test.c
     )
   target_compile_options(src_tests PRIVATE -Wno-pointer-sign -Wall)
